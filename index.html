@@ -218,10 +218,21 @@
   <dialog id="update-log-overlay" class="update-log-overlay" aria-labelledby="update-log-dialog-title">
     <div class="update-log-dialog-shell">
       <div class="update-log-dialog-header">
-        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–011</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
+        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–012</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
         <button id="update-log-close" class="settings-close" type="button" aria-label="Close update history">×</button>
       </div>
       <section class="update-log update-log-dialog-content" aria-label="Chronological website update history">
+        <div class="update-log-entry">
+          <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 012</p><h2 id="update-log-title-v230">EXPANSION UPDATE 2.3.0</h2></div><span class="update-log-version">VERSION 2.3.0</span></div>
+          <p class="update-log-intro">A creative-generation expansion that gives character dossiers an actual language model instead of relying only on fixed prose templates.</p>
+          <ul class="update-log-list">
+            <li><strong>AI-written dossiers across all creation modes</strong><span>Simple, Advanced, Complex, and Laziness dossiers can now be composed with Cloudflare Workers AI, including original titles, character-specific descriptions, abilities, personality, and backstory.</span></li>
+            <li><strong>One coherent character concept</strong><span>The model is instructed to preserve selected answers, custom details, identity, and pronouns while keeping the dossier's sections consistent with one another.</span></li>
+            <li><strong>Archive-aware naming</strong><span>Previously used title and ability names are supplied as names to avoid, with a retry when the model repeats one.</span></li>
+            <li><strong>Saved AI dossiers and offline fallback</strong><span>AI-written dossiers are saved in the local archive and copied as generated. If the AI service is unavailable, the existing local generator still completes the record.</span></li>
+            <li><strong>Server-side AI connection</strong><span>AI requests run through a Pages Function and require a Workers AI binding named AI in the Cloudflare Pages project. Model use is metered by Cloudflare.</span></li>
+          </ul>
+        </div>
         <div class="update-log-entry">
           <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 011</p><h2 id="update-log-title-v221">REFINEMENT UPDATE 2.2.1</h2></div><span class="update-log-version">VERSION 2.2.1</span></div>
           <p class="update-log-intro">A naming and identity refinement for generated character records.</p>
@@ -735,7 +746,7 @@
       <p id="result-character-name" class="result-character-name"></p>
       <p id="result-creation-mode" class="result-creation-mode"></p>
       <h2>YOUR VARIANT<br><span>TAKES FORM.</span></h2>
-      <p class="intro">Review the choices you made. You can return to any page and revise your answers.</p>
+      <p class="intro">Your dossier is written with AI when the archive service is enabled. You can return to any page and revise your answers; the built-in generator remains available as a fallback.</p>
       <div class="record-stamp result-stamp"><span>RECORD SEALED FOR REVIEW</span><span>UNA EADEMQUE ESSENTIA / ARCHIVE</span></div>
       <div id="summary-list" class="summary-list"></div>
       <div class="picker-actions">
@@ -807,7 +818,7 @@
   </footer>
   <div class="ornament ornament-bottom" aria-hidden="true">✦ ───────────────────────── ✦</div>
   <script src="data.js"></script>
-  <script src="script.js?v=20261129-v214"></script>
+  <script src="script.js?v=20261129-v215"></script>
   <script src="multiplayer.js?v=20261128-v101"></script>
   <script src="lore-book.js?v=20261129-lore2"></script>
   <script>
@@ -898,7 +909,7 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js?v=20261128-v101", { updateViaCache: "none" }).catch(error => {
+        navigator.serviceWorker.register("./service-worker.js?v=20261129-v102", { updateViaCache: "none" }).catch(error => {
           console.warn("App offline support could not be registered:", error);
         });
       });
