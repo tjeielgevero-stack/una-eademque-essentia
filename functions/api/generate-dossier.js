@@ -1,3 +1,4 @@
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const PRIMARY_MODEL = "@cf/qwen/qwen3.8-27b";
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const MAX_BODY_BYTES = 32 * 1024;
@@ -80,6 +81,49 @@ function parseModelResult(result) {
   return payload;
 }
 
+async function runGemini(apiKey, systemPrompt, userPrompt) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: DOSSIER_SCHEMA,
+          maxOutputTokens: 8192,
+          temperature: 0.85,
+          topP: 0.92
+        }
+      }),
+      signal: AbortSignal.timeout(70_000)
+    }
+  );
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = cleanText(payload?.error?.message || response.statusText || "Unknown provider error", 350);
+    throw new Error(`Gemini API ${response.status}: ${detail}`);
+  }
+
+  const generatedText = (payload?.candidates?.[0]?.content?.parts || [])
+    .filter(part => typeof part?.text === "string" && !part.thought)
+    .map(part => part.text)
+    .join("")
+    .trim();
+
+  if (!generatedText) {
+    const reason = cleanText(payload?.candidates?.[0]?.finishReason || "empty response", 100);
+    throw new Error(`Gemini returned no dossier text (${reason}).`);
+  }
+  return parseModelResult(generatedText);
+}
+
 function normalizeEntry(value) {
   return {
     name: cleanText(value?.name, 100),
@@ -144,8 +188,10 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "Too many dossier requests. Please try again in a moment." }, 429);
   }
 
-  if (!env?.AI || typeof env.AI.run !== "function") {
-    return json({ error: "The Workers AI binding is not configured for this Pages project." }, 503);
+  const hasGemini = typeof env?.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim().length > 0;
+  const hasCloudflareAI = typeof env?.AI?.run === "function";
+  if (!hasGemini && !hasCloudflareAI) {
+    return json({ error: "AI provider is not configured. Add GEMINI_API_KEY or the Workers AI binding." }, 503);
   }
 
   let rawBody;
@@ -231,33 +277,41 @@ export async function onRequestPost({ request, env }) {
   let lastPhase = "inference";
   let sawValidationFailure = false;
 
-  // Prefer Qwen 3.8 for creative dossier writing. If its structured response
-  // cannot be used, retry with JSON mode, then fall back to the previous model.
-  const attempts = [
-    { model: PRIMARY_MODEL, responseMode: "json_schema" },
-    { model: PRIMARY_MODEL, responseMode: "json_object" },
-    { model: FALLBACK_MODEL, responseMode: "json_object" }
-  ];
+  // Gemini is the primary provider when its Cloudflare secret is configured.
+  // Workers AI remains available as a server-side fallback.
+  const attempts = [];
+  if (hasGemini) attempts.push({ provider: "gemini", model: GEMINI_MODEL });
+  if (hasCloudflareAI) {
+    attempts.push(
+      { provider: "cloudflare", model: PRIMARY_MODEL, responseMode: "json_schema" },
+      { provider: "cloudflare", model: FALLBACK_MODEL, responseMode: "json_object" }
+    );
+  }
 
   for (let attemptIndex = 0; attemptIndex < attempts.length; attemptIndex += 1) {
-    const { model, responseMode } = attempts[attemptIndex];
+    const { provider, model, responseMode } = attempts[attemptIndex];
     try {
       lastPhase = "inference";
-      const result = await env.AI.run(model, {
-        messages,
-        response_format: responseMode === "json_schema"
-          ? { type: "json_schema", json_schema: DOSSIER_SCHEMA }
-          : { type: "json_object" },
-        max_tokens: 4096,
-        temperature: 0.85,
-        top_p: 0.92,
-        frequency_penalty: 0.25,
-        presence_penalty: 0.2
-      });
+      let result;
+      if (provider === "gemini") {
+        result = await runGemini(env.GEMINI_API_KEY.trim(), systemPrompt, userPrompt);
+      } else {
+        result = await env.AI.run(model, {
+          messages,
+          response_format: responseMode === "json_schema"
+            ? { type: "json_schema", json_schema: DOSSIER_SCHEMA }
+            : { type: "json_object" },
+          max_tokens: 4096,
+          temperature: 0.85,
+          top_p: 0.92,
+          frequency_penalty: 0.25,
+          presence_penalty: 0.2
+        });
+      }
 
       lastPhase = "validation";
       const dossier = normalizeDossier(parseModelResult(result), isSephrus);
-      return json({ success: true, model, dossier });
+      return json({ success: true, provider, model, dossier });
     } catch (error) {
       lastError = error;
       if (lastPhase === "validation") sawValidationFailure = true;
@@ -265,6 +319,7 @@ export async function onRequestPost({ request, env }) {
       const errorMessage = cleanText(error?.message || String(error), 500);
       console.error("[U.E.E. AI] Dossier attempt failed.", {
         attempt: attemptIndex + 1,
+        provider,
         model,
         responseMode,
         phase: lastPhase,
