@@ -190,6 +190,9 @@ export async function onRequestPost({ request, env }) {
   const reservedNames = Array.isArray(body?.reservedNames)
     ? [...new Set(body.reservedNames.map(value => cleanText(value, 100)).filter(Boolean))].slice(0, 160)
     : [];
+  const existingNames = Array.isArray(body?.existingNames)
+    ? [...new Set(body.existingNames.map(value => cleanText(value, 100)).filter(Boolean))].slice(0, 12)
+    : [];
   const isSephrus = name.toLowerCase().replace(/\s+/g, " ") === "sephrus aztiluth";
 
   const systemPrompt = [
@@ -200,6 +203,7 @@ export async function onRequestPost({ request, env }) {
     "Do not fabricate official setting canon, organization ranks, named affiliations, or historical events that are not supported by the answers. When a fact is absent, keep it modest and do not present guesses as established canon.",
     "Write in polished natural English, with correct singular/plural agreement and the character's selected gender and pronouns. Do not default to they/them when other pronouns are supplied. Avoid repetitive phrases such as 'the character' when the name or pronouns read naturally.",
     "The Title must be a short, distinctive epithet. Ability and ultimate names must be memorable, specific to this character, and different from every reserved name supplied by the user.",
+    "When existingNamesToPreserve are supplied, retain those names for this character while refreshing their descriptions to match the current answers. These are the character's own saved names, not names to avoid.",
     "Write four distinct abilities, two distinct ultimate abilities, and one passive ability. Each must have a unique name and a clear narrative identity. They should complement one another without being four versions of the same effect.",
     "When a character has an E.G.O., express its appearance, symbolic meaning, and supernatural concept consistently across the ability descriptions. When no E.G.O. is recorded, do not invent one; describe only the character's established talents and non-supernatural qualities.",
     "Keep all abilities fantastical, abstract, non-graphic, and non-actionable. They may use symbolic, protective, perceptual, emotional, environmental, or other clearly fictional effects. Do not describe real-world fighting techniques, weapon use, weapon construction, targeting, attack tactics, or ways to injure someone. Do not expand equipment selections into instructions.",
@@ -215,6 +219,7 @@ export async function onRequestPost({ request, env }) {
     creationMode: mode,
     isSephrusAztiluth: isSephrus,
     reservedNamesToAvoid: reservedNames,
+    existingNamesToPreserve: existingNames,
     selectedAnswers: answers
   });
 
