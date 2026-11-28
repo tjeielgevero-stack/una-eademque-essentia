@@ -486,6 +486,68 @@ function profileFieldsFromAnswers(a){
 }
 function generatedPick(items){return items[Math.floor(Math.random()*items.length)];}
 function putGenerated(target,id,value){if(!target[id]||!profileAnswerText(target[id].value??target[id].custom).trim())target[id]={choice:"Generated character detail",value,custom:""};}
+const GENERATED_TITLE_POOLS = {
+ "identity and selfhood":["The Face Beneath the Name","A Portrait Without an Owner","The Name I Kept","The Last Reflection","An Unfinished Self","The Shape of My Shadow","The Witness in the Glass","A Thousand Borrowed Faces","The Person Behind the Mask","An Echo Named Mine","The Unwritten Heir","The Mirror's Remaining Light","A Self in Fragments","The Name Beyond Names","The Quiet Original","The Face That Stayed"],
+ "freedom and confinement":["The Unlocked Horizon","A Key for Every Silence","The Door Beyond the Wall","The Last Open Window","No Chain of My Making","The Unclaimed Road","A Sky Without Permission","The Gate I Left Open","The Cartographer of Elsewhere","A Room Without Locks","The Distance I Choose","The Shape of Escape","A Compass Without North","The Open Cage","The Boundary Breaker","Beyond the Final Threshold"],
+ "memory and regret":["The Archive of Ashes","A Letter Never Sent","The Hour That Remained","The Last Keepsake","A Requiem for Yesterday","The Photograph's Shadow","The Unforgotten Interval","A Room Full of Echoes","The Memory Between Pages","The Collector of Last Moments","What the Rain Remembered","A Name in the Dust","The Unfinished Goodbye","The Keeper of Yesterday","An Hour Out of Reach","The Silence After Spring"],
+ "ambition and recognition":["The Uncrowned Virtuoso","A Throne of Quiet Stars","The Applause Beneath the Floor","The Unseen Laureate","A Crown of Unfinished Work","The Last Ascendant","The Architect of Applause","A Name Worth Earning","The Gilded Undertaking","The Star Beyond the Stage","The Measure of Greatness","The Unclaimed Laurels","A Monument in Motion","The Final Auditioner","The Price of Becoming","The Brilliant Unknown"],
+ "love and attachment":["The Thread That Stayed","A Promise in Winter","The Keeper of Small Lights","The Last Warm Place","A Garden Kept for Two","The Vow Beneath the Snow","The Lantern Left Burning","The Weight of a Gentle Hand","A Home in the Distance","The One Who Remembered","The Tether of Dawn","A Thousand Quiet Returns","The Unbroken Invitation","Where the Heart Waits","The Remaining Bloom","A Promise Without Witness"],
+ "isolation and alienation":["The Lighthouse Without a Shore","A Stranger in the Crowd","The Empty Place at Dawn","The Unanswered Balcony","A Solitude of Glass","The Last Familiar Stranger","The Room Beyond Reach","A Name No One Calls","The Quiet Between Voices","The Unseen Guest","An Island of One","The Distance in Their Eyes","The Unclaimed Reflection","A City Without Welcome","The Visitor Who Stayed","The Silence That Followed"],
+ "order and control":["The Clockwork Covenant","The Rule Beneath the Ruins","The Hand That Measures","A Perfectly Broken Pattern","The Ivory Algorithm","The Unerring Principle","The Last Correction","A Symmetry of Errors","The Keeper of the Line","The Measure of Dust","A World in Its Place","The Unwritten Directive","The Pattern's Exception","The Arithmetic of Fate","The Stillpoint Architect","The Final Constant"],
+ "change and acceptance":["The Shape of Tomorrow","The Turning of the Page","A Different Kind of Dawn","The Unfinished Becoming","The Chrysalis of Ash","The Art of Beginning Again","A New Name for Morning","The Shape I Choose","The World After Yesterday","The Last Old Version","A Door into Spring","The Becoming Light","The Unfinished Horizon","A Future Still in Ink","The Second First Step","The Form of What Remains"]
+};
+const GENERATED_ABILITY_NAME_POOLS = [
+ ["Glasswake Overture","Axiom of the Pale Star","Vesper's First Measure","Cinderwake Procession","Thornlight Passage","Ivory Undertow","The Unquiet Compass","Lattice of Dawn","Gloaming Ascent","Silvershade Prelude","The Hollow Meridian","Ashen Reverie","Parallax Bloom","The Unseen Motive","Pale-Crowned Arrival","The Seventh Reflection"],
+ ["Mirrorglass Waltz","The Errant Orbit","Thread of Elsewhere","Nocturne Circuit","Luminous Reversal","The Velvet Paradox","Starless Interval","Ravel of Light","The Wandering Equation","Duskfold Passage","A Thousand Quiet Steps","The False Horizon","Echoes in Formation","The Inverted Gallery","Shifting Constellation","The Unclosed Circle"],
+ ["Mnemonic Seal","The Gloam Index","Petal of the Last Hour","Silvered Testament","The Quiet Threnody","Ashen Signature","The Unsent Signal","Tether of Pale Fire","The Forgotten Mark","Hollowglass Script","The Mourning Compass","Velvet Imprint","The Last Annotation","Sable Benediction","Wound of Starlight","The Nameless Token"],
+ ["Finale of the Far Shore","The Unwritten Coda","Crownfall Refrain","The Last Meridian","Eclipse of the Ivory Stage","Asterion's Closing Note","The Unbroken Afterword","Dawn Without Witness","The Final Palimpsest","Requiem of the Open Gate","The Silver Departure","The Quiet Cataclysm","A Thousandfold Return","The Last Convergence","Nocturne at the Edge","The Remaining Light"]
+];
+const GENERATED_ULTIMATE_NAME_POOLS = [
+ ["Where All Reflections End","The Last Horizon Unfolds","A Thousandfold Nocturne","The Unwritten Firmament","When the Ashes Bloom","The Great Stillpoint","A Crown Beyond Morning","The Archive Opens","The World Between Heartbeats","The Final Unbinding","A Sky Made Whole","The Longest Refrain","The City of One Memory","The Unbroken Elsewhere","The Last Door Opens","A Symphony of Distant Stars"],
+ ["The Shape of Every Tomorrow","A Requiem for the Unlost","The Constellation Returns","The Final Quietus","When Names Become Light","A Thousand Doors Ajar","The Unending First Dawn","The Last Promise Kept","The Mirror's Answer","The Far Shore Remembered","An Oath Beyond Silence","The World Rewritten in Glass","The End of the Long Night","The Final Garden","The Answer After Echoes","A Future Without Chains"]
+];
+const GENERATED_PASSIVE_NAMES = ["Stillness Between Storms","The Habit of Returning","A Lantern Kept Afloat","Composure in the Margins","The Quiet Reserve","A Thread Unsevered","The Last Small Mercy","Unshaken Measure","The Gentle Constant","A Memory That Guides","The Unbroken Routine","The Art of Remaining","A Place to Begin Again","The Patient Horizon","The Weight Made Bearable","A Light Behind the Eyes","The Quiet Inheritance","The Unfinished Resolve","The Keeper's Instinct","A Promise to Continue"];
+function generatedNameKey(value){return String(value||"").normalize("NFKC").trim().toLocaleLowerCase();}
+function generatedNameFromAnswer(answer){
+ const text=profileAnswerText(answer?.value??answer?.custom??"");
+ return text.split(/\s+[—–-]\s+/)[0].trim();
+}
+function collectSavedGeneratedNames(kind){
+ const ids=kind==="title"?["generated_title","title","epithet","color_title"]:
+  ["generated_ability_1","generated_ability_2","generated_ability_3","generated_ability_4","generated_ultimate_1","generated_ultimate_2","generated_passive","generated_passive_2","ability_1","ability_2","ability_3","ability_4","complex_ability_1","complex_ability_2","complex_ability_3","complex_ability_4","complex_ultimate_1","complex_ultimate_2","complex_passive"];
+ const labels=kind==="title"?["Title"]:["Ability 1","Ability 2","Ability 3","Ability 4","Ultimate Ability 1","Ultimate Ability 2","Passive Ability","Passive Ability 2"];
+ const used=new Set();
+ readOcArchive().forEach(record=>{
+  if(record.id===editingOcId)return;
+  const stored=record.answers||{};
+  ids.forEach(id=>{const name=generatedNameFromAnswer(stored[id]);if(name)used.add(generatedNameKey(name));});
+  const summary=String(record.profileSummary||"");
+  labels.forEach(label=>{
+   const line=summary.split(/\r?\n/).find(value=>value.toLowerCase().startsWith(label.toLowerCase()+":"));
+   if(line){const name=generatedNameFromAnswer({value:line.slice(label.length+1).trim()});if(name)used.add(generatedNameKey(name));}
+  });
+ });
+ return used;
+}
+function chooseUniqueGeneratedName(candidates,used){
+ const available=candidates.filter(name=>!used.has(generatedNameKey(name)));
+ let selected;
+ if(available.length)selected=generatedPick(available);
+ else{
+  const base=generatedPick(candidates)||"Untitled Record";
+  let suffix=2;selected=base+" "+suffix;
+  while(used.has(generatedNameKey(selected)))selected=base+" "+(++suffix);
+ }
+ used.add(generatedNameKey(selected));
+ return selected;
+}
+function existingOrUniqueGeneratedName(answer,candidates,used,localUsed){
+ const existing=generatedNameFromAnswer(answer);
+ const key=generatedNameKey(existing);
+ if(existing&&!used.has(key)&&!localUsed.has(key)){localUsed.add(key);return existing;}
+ const selected=chooseUniqueGeneratedName(candidates,used);localUsed.add(generatedNameKey(selected));return selected;
+}
+
 function factionOutfit(a){
  const synd=(a.syndicate||"").toLowerCase(),rank=(a.finger_rank||a.syndicate_hierarchy||"").toLowerCase();
  if(synd.includes("middle")){
@@ -526,10 +588,13 @@ function completeGeneratedCharacter(name,source){
  const egoTrigger=v.ego_trigger||v.ego_form||v.complex_45||"a moment when the character could no longer ignore a defining truth about themself";
  const statusValues=(Array.isArray(v.status_infliction)?v.status_infliction:[v.status_infliction]).filter(x=>x&&x!=="No status effect");
  const statusPhrase=statusValues.length?"The selected effects, "+statusValues.join(", ")+", are woven into the mark and the surrounding echoes, tying the character's status profile to the E.G.O.'s central theme.":"The mark reinforces the E.G.O.'s symbolic presence even when no separate status effect is selected.";
- putGenerated(a,"generated_title",generatedPick(["The Unwritten Oath","The Quiet Arbiter","The Last Witness","The Gilded Exile","The Hollow Crown","The Unbroken Thread","The Ashen Virtuoso","The Nameless Vow"]));
+ const titleNamePool=GENERATED_TITLE_POOLS[Object.keys(GENERATED_TITLE_POOLS).find(key=>key.toLowerCase()===String(egoTheme).toLowerCase())]||Object.values(GENERATED_TITLE_POOLS).flat();
+  const usedTitleNames=collectSavedGeneratedNames("title");
+  const generatedTitle=existingOrUniqueGeneratedName(a.generated_title,titleNamePool,usedTitleNames,new Set());
+  a.generated_title={choice:"Generated character detail",value:generatedTitle,custom:""};
  const titleName=v.title||v.epithet||v.color_title||a.generated_title?.value||"The Unwritten Oath";
  const titleMeaning=/gilded exile/i.test(titleName)?"The epithet contrasts refinement with estrangement: “Gilded” suggests a carefully maintained public image, while “Exile” points to distance, solitude, or a life lived apart from ordinary belonging.": "The epithet is a thematic description of the impression this character leaves on others, reflecting the history and personal contradictions recorded in the dossier.";
- putGenerated(a,"generated_title_description",titleName+" — "+titleMeaning);
+ if(generatedNameFromAnswer(a.generated_title_description)!==titleName)a.generated_title_description={choice:"Generated character detail",value:titleName+" — "+titleMeaning,custom:""};
  putGenerated(a,"generated_race",v.race||"Human");
  const physicalPresentation=generatedPick(["They have a compact, sturdy build and a steady posture, with an expression that gives little away at first glance. Their hair is kept practical, with a few loose strands softening an otherwise composed appearance.","They carry a tall, narrow silhouette and an unhurried posture. Their hair falls in loose layers around a face that becomes more expressive when their attention is fully engaged.","Their build is balanced and unassuming, and their posture shifts between relaxed observation and quiet alertness. Their hairstyle is carefully maintained but never overly elaborate.","They have a broad, grounded silhouette and a measured way of carrying themself. Their hair and facial details are distinctive without making their appearance feel deliberately theatrical."]);
  putGenerated(a,"generated_appearance",sephrus?canonicalAppearance:physicalPresentation+" "+outfit+" The outfit is arranged into a coherent silhouette, with its materials, fit, insignia, and accessories reflecting the character's position rather than appearing as unrelated decorations. The overall design balances personal expression with the practical demands of their chosen role.");
@@ -557,20 +622,24 @@ function completeGeneratedCharacter(name,source){
  putGenerated(a,"generated_ego_description",egoDescription);
  const motifs=String(egoTheme).toLowerCase();
  const approach=String(combat).toLowerCase();
- const abilityNames=["Measured Reprisal","Shifting Measure","Witness Mark","Final Cadence"];
+ const usedAbilityNames=collectSavedGeneratedNames("ability");
+ const localAbilityNames=new Set();
+ const abilityNames=GENERATED_ABILITY_NAME_POOLS.map((pool,index)=>existingOrUniqueGeneratedName(a["generated_ability_"+(index+1)],pool,usedAbilityNames,localAbilityNames));
  const abilityDescriptions=[
-  "Measured Reprisal — The character observes the rhythm of an exchange before answering with a measured surge of E.G.O. energy. Rather than relying on spectacle, the ability turns patience and accumulated awareness into one deliberate moment of pressure. Its controlled pacing gives shape to a "+approach+" approach and carries visual motifs drawn from "+motifs+".",
-  "Shifting Measure — Several translucent echoes appear around the character, each moving a fraction out of step with the original. The overlapping images make the character's presence seem to shift between possible positions, allowing an exchange to be redirected or interrupted within the fiction of the encounter. The echoes resemble imperfect reflections of "+motifs+".",
-  "Witness Mark — A symbolic mark appears on the chosen target, resembling a small seal or inscription that only becomes clear when viewed through the E.G.O.'s afterimages. The mark records the target's presence within the manifestation, allowing subsequent echoes to recognize and follow that same presence. "+statusPhrase,
-  "Final Cadence — The character draws the lingering echoes into a single, carefully timed manifestation. The separate images align and resolve into one decisive expression of the E.G.O., bringing the ability's earlier motifs together rather than introducing an unrelated power. The result reflects the character's "+approach+" temperament and leaves the encounter visibly altered by "+motifs+"."
+  abilityNames[0]+" — The character observes the rhythm of an exchange before answering with a measured surge of E.G.O. energy. Rather than relying on spectacle, the ability turns patience and accumulated awareness into one deliberate moment of pressure. Its controlled pacing gives shape to a "+approach+" approach and carries visual motifs drawn from "+motifs+".",
+  abilityNames[1]+" — Several translucent echoes appear around the character, each moving a fraction out of step with the original. The overlapping images make the character's presence seem to shift between possible positions, allowing an exchange to be redirected or interrupted within the fiction of the encounter. The echoes resemble imperfect reflections of "+motifs+".",
+  abilityNames[2]+" — A symbolic mark appears as a small seal or inscription, becoming clear when viewed through the E.G.O.'s afterimages. It records a meaningful moment within the manifestation and gives subsequent echoes a visual point of reference. "+statusPhrase,
+  abilityNames[3]+" — The character draws lingering echoes into a single, carefully timed manifestation. The separate images align and resolve into one decisive expression of the E.G.O., bringing the ability's earlier motifs together rather than introducing an unrelated power. The result reflects the character's "+approach+" temperament and leaves the encounter visibly altered by "+motifs+"."
  ];
  abilityNames.forEach((abilityName,index)=>{a["generated_ability_"+(index+1)]={choice:"Generated character detail",value:abilityDescriptions[index],custom:""};});
+ const ultimateNames=GENERATED_ULTIMATE_NAME_POOLS.map((pool,index)=>existingOrUniqueGeneratedName(a["generated_ultimate_"+(index+1)],pool,usedAbilityNames,localAbilityNames));
  const ultimateDescriptions=[
-  "Nocturne of the Unbroken — The E.G.O. expands into a quiet field of overlapping afterimages, each echo repeating a different fragment of the character's presence. The field allows those fragments to act as one continuous manifestation, surrounding the scene with the visual language of "+motifs+". It is an expression of persistence: even when the original image seems to disappear, its presence continues through the echoes.",
-  "The Final Unmasking — The scattered echoes converge and reveal the E.G.O.'s complete symbolic form. The manifestation brings its accumulated marks, reflections, and lingering images into one coherent image, exposing the meaning that connected them from the beginning. Rather than representing a new identity, the ultimate expresses the character's acceptance of the identity already present beneath every borrowed image."
+  ultimateNames[0]+" — The E.G.O. expands into a vast symbolic field, each echo repeating a different fragment of the character's presence. Those fragments act as one continuous manifestation, surrounding the scene with the visual language of "+motifs+". Its scale reflects the character's accumulated convictions rather than granting a consequence-free solution.",
+  ultimateNames[1]+" — The scattered echoes converge and reveal the E.G.O.'s complete symbolic form. The manifestation brings its accumulated marks, reflections, and lingering images into one coherent image, exposing the meaning that connected them from the beginning. Its final expression reflects the character's relationship with "+motifs+" and the choices that shaped it."
  ];
- ["Nocturne of the Unbroken","The Final Unmasking"].forEach((abilityName,index)=>{a["generated_ultimate_"+(index+1)]={choice:"Generated character detail",value:ultimateDescriptions[index],custom:""};});
- a.generated_passive={choice:"Generated character detail",value:"Composure of the Unfinished — The character's composure becomes most apparent when circumstances turn against them. Rather than allowing pressure to dictate their next decision, they narrow their attention to what remains within their control and continue with deliberate focus. The passive rewards steadiness without removing the pressure or consequences of the situation.",custom:""};
+ ultimateNames.forEach((abilityName,index)=>{a["generated_ultimate_"+(index+1)]={choice:"Generated character detail",value:ultimateDescriptions[index],custom:""};});
+ const passiveName=existingOrUniqueGeneratedName(a.generated_passive,GENERATED_PASSIVE_NAMES,usedAbilityNames,localAbilityNames);
+ a.generated_passive={choice:"Generated character detail",value:passiveName+" — The character's composure becomes most apparent when circumstances turn against them. Rather than allowing pressure to dictate their next decision, they narrow their attention to what remains within their control and continue with deliberate focus. This passive expresses "+motifs+" through a habitual response, without removing pressure or consequences.",custom:""};
  putGenerated(a,"generated_passive_2","Quiet Continuance — Even after a plan is interrupted or an encounter becomes uncertain, the character retains a steady sense of purpose. This secondary trait represents the habits and convictions that remain when immediate confidence has been tested, allowing them to return to their chosen course without pretending that setbacks have not occurred.");
  const traits=Array.isArray(v.personality)?v.personality.filter(x=>x&&x!=="Other / custom answer"):String(v.personality||"").trim();
  const traitText=Array.isArray(traits)?traits.join(", "):traits;
