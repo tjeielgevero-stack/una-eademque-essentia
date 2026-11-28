@@ -15,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="./app-icon.svg">
   <link rel="apple-touch-icon" href="./app-icon.svg">
   <script>if (window.__TAURI_INTERNALS__ || window.location.protocol === "tauri:" || /tauri\.localhost$/i.test(window.location.hostname)) document.documentElement.classList.add("tauri-app");</script>
-  <link rel="stylesheet" href="style.css?v=20261128-v101">
+  <link rel="stylesheet" href="style.css?v=20261129-v200">
 </head>
 <body>
   <div id="visual-effects-layer" class="visual-effects-layer" aria-hidden="true">
@@ -500,6 +500,17 @@
       <div class="hero-details"><span>INFINITE MIRROR WORLDS</span><span>✦</span><span>ONE SHARED ESSENCE</span></div>
       <section class="update-log" aria-labelledby="update-log-title">
         <div class="update-log-entry">
+          <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 003</p><h2 id="update-log-title-v200">SUPER-MASSIVE UPDATE 2.0.0</h2></div><span class="update-log-version">VERSION 2.0.0</span></div>
+          <p class="update-log-intro">A major expansion of the website creator and local archive, with deeper character prompts, a new Sisyphe reference, and safer ways to preserve records.</p>
+          <ul class="update-log-list">
+            <li><strong>Option-specific follow-up questions</strong><span>Every meaningful selected catalogue option can open its own optional detail prompt, with tailored wording and unique question records.</span></li>
+            <li><strong>Grand Magasin Sisyphe</strong><span>Added a Canto X spoiler-marked Lore Book entry and a character connection path for Customers who entered Sisyphe or were freed when the System collapsed.</span></li>
+            <li><strong>Archive backup and restore</strong><span>Export saved characters to a JSON backup and merge a backup later; invalid records are rejected and exact duplicates are skipped.</span></li>
+            <li><strong>Duplicate-choice cleanup</strong><span>Option lists now normalize spacing, Unicode forms, and case before displaying choices, preventing repeated entries from catalogue expansions.</span></li>
+            <li><strong>Better dossier continuity</strong><span>Selected-option details and Sisyphe history are carried into the character's Backstory section.</span></li>
+          </ul>
+        </div>
+        <div class="update-log-entry">
           <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 002</p><h2 id="update-log-title">MINOR UPDATE 1.0.1</h2></div><span class="update-log-version">VERSION 1.0.1</span></div>
           <p class="update-log-intro">A focused maintenance release correcting the archive's release history and ensuring updated pages replace stale offline copies.</p>
           <ul class="update-log-list">
@@ -521,13 +532,20 @@
           </ul>
         </div>
       </section>
-      <section class="oc-archive" aria-labelledby="oc-archive-title"><div class="oc-archive-heading"><div><p class="eyebrow">LOCAL CHARACTER ARCHIVE</p><h2 id="oc-archive-title">YOUR OCs</h2></div><span id="oc-count" class="effects-count">0 SAVED</span></div><p class="oc-archive-note">Completed characters are saved on this device. Reopen a record to customize it, or remove it from your archive.</p>
+      <section class="oc-archive" aria-labelledby="oc-archive-title"><div class="oc-archive-heading"><div><p class="eyebrow">LOCAL CHARACTER ARCHIVE</p><h2 id="oc-archive-title">YOUR OCs</h2></div><span id="oc-count" class="effects-count">0 SAVED</span></div><p class="oc-archive-note">Completed characters are saved on this device. Reopen a record to customize it, or remove it from your archive. Export a backup to keep a copy or merge one from another device.</p>
         <div class="oc-archive-tools" role="search" aria-label="Search saved characters">
           <label for="oc-archive-search">SEARCH RECORDS<input id="oc-archive-search" type="search" placeholder="Search names, titles, or dossier text..." autocomplete="off"></label>
           <label for="oc-archive-mode">CREATION MODE<select id="oc-archive-mode"><option value="all">ALL MODES</option><option value="simple">SIMPLE</option><option value="advanced">ADVANCED</option><option value="complex">COMPLEX</option><option value="laziness">LAZINESS</option></select></label>
           <label for="oc-archive-sort">SORT RECORDS<select id="oc-archive-sort"><option value="recent">RECENTLY UPDATED</option><option value="name">NAME A–Z</option><option value="oldest">OLDEST FIRST</option></select></label>
           <button id="oc-archive-clear" class="text-button" type="button">CLEAR FILTERS</button>
-        </div><div class="oc-archive-group"><p class="oc-archive-group-title">GENERAL OC ARCHIVE</p><div id="oc-history-list" class="oc-history-list"><p class="oc-empty">NO CHARACTER RECORDS YET.</p></div></div><div id="sephrus-oc-section" class="oc-archive-group sephrus-oc-section" hidden><p class="oc-archive-group-title">SEPHRUS AZTILUTH ARCHIVE</p><p class="oc-archive-note">Every record here is another life of the same individual. Titles distinguish each variant.</p><div id="sephrus-oc-history-list" class="oc-history-list"></div></div></section><div class="hero-actions">
+        </div>
+        <div class="oc-archive-backup-tools">
+          <button id="oc-archive-export" class="text-button" type="button">EXPORT ARCHIVE BACKUP ↓</button>
+          <button id="oc-archive-import" class="text-button" type="button">IMPORT / MERGE BACKUP ↑</button>
+          <input id="oc-archive-import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p id="oc-archive-backup-status" class="oc-archive-backup-status" role="status" aria-live="polite"></p>
+        <div class="oc-archive-group"><p class="oc-archive-group-title">GENERAL OC ARCHIVE</p><div id="oc-history-list" class="oc-history-list"><p class="oc-empty">NO CHARACTER RECORDS YET.</p></div></div><div id="sephrus-oc-section" class="oc-archive-group sephrus-oc-section" hidden><p class="oc-archive-group-title">SEPHRUS AZTILUTH ARCHIVE</p><p class="oc-archive-note">Every record here is another life of the same individual. Titles distinguish each variant.</p><div id="sephrus-oc-history-list" class="oc-history-list"></div></div></section><div class="hero-actions">
         <button id="begin-button" class="primary-button">BEGIN CREATION <span>↗</span></button>
         <button id="open-simulator-button" class="secondary-button">FIGHTING SIMULATOR <span>⚔</span></button>
       </div>
@@ -706,9 +724,9 @@
   </footer>
   <div class="ornament ornament-bottom" aria-hidden="true">✦ ───────────────────────── ✦</div>
   <script src="data.js"></script>
-  <script src="script.js?v=20261128-v101"></script>
+  <script src="script.js?v=20261129-v200"></script>
   <script src="multiplayer.js?v=20261128-v101"></script>
-  <script src="lore-book.js?v=20261127-lore1"></script>
+  <script src="lore-book.js?v=20261129-lore2"></script>
   <script>
     (() => {
       const infoDialog = document.getElementById("info-overlay");
