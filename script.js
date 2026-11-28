@@ -945,7 +945,7 @@ window.ueeRefreshOcArchive=renderOcHistory;
     if(fingerprints.has(fingerprint)){duplicates++;return;}
     let id=String(record.id||"");if(!id||ids.has(id))id="oc_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
     const updatedAt=record.updatedAt&&Number.isFinite(Date.parse(record.updatedAt))?record.updatedAt:new Date().toISOString();
-    merged.push({id,name,mode,answers,profileSummary:formatCharacterDossier(name,mode,answers),updatedAt});
+    merged.push({id,name,mode,answers,profileSummary:record.aiGenerated&&typeof record.profileSummary==="string"&&record.profileSummary.trim()?record.profileSummary:formatCharacterDossier(name,mode,answers),aiGenerated:Boolean(record.aiGenerated),updatedAt});
     ids.add(id);fingerprints.add(fingerprint);imported++;
    });
    writeOcArchive(merged);renderOcHistory();
@@ -1825,7 +1825,7 @@ function buildAiDossierAnswerContext(){
 
 function getAiReservedNames(){
  const names=[...collectSavedGeneratedNames("title"),...collectSavedGeneratedNames("ability")];
- return [...new Set(names)].slice(-150);
+ return [...new Set(names)].slice(-90);
 }
 
 async function requestAiDossier(reservedNames){
@@ -1996,7 +1996,7 @@ async function finish(){
   storeAiDossierAnswers(aiDossier);
   profile=makeAiDossierText(aiDossier,fallbackProfile);
   aiGenerated=true;
-  statusMessage="AI-GENERATED DOSSIER · CLOUDFARE WORKERS AI";
+  statusMessage="AI-GENERATED DOSSIER · CLOUDFARE WORKERS AI · LLAMA 3.3 70B";
  }catch(error){
   const reason=String(error?.message||"");
   if(/binding is not configured/i.test(reason))statusMessage="CLOUDFLARE AI BINDING NOT CONFIGURED · BUILT-IN FALLBACK USED";
