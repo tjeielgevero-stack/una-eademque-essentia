@@ -1854,7 +1854,7 @@ function getUserDossierField(label){
 
 async function requestAiDossier(reservedNames){
  const controller=new AbortController();
- const timeout=window.setTimeout(()=>controller.abort(),45000);
+ const timeout=window.setTimeout(()=>controller.abort(),120000);
  try{
   const response=await fetch("/api/generate-dossier",{
    method:"POST",
