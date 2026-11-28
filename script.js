@@ -1935,25 +1935,25 @@ function makeAiDossierText(dossier,fallback){
   ["Name",characterName||"Unnamed Variant"],
   ["Title",explicitTitle||get("Title",dossier.title)],
   ["Race",explicitRace||get("Race",dossier.race||"Human")],
-  ["Affiliation",get("Affiliation",dossier.affiliation)],
-  ["Grade",get("Grade",dossier.grade)],
-  ["Appearance",isSephrus?SEPHRUS_CANONICAL_APPEARANCE:get("Appearance",dossier.appearance)],
-  ["Origin",get("Origin",dossier.origin)],
-  ["E.G.O",get("E.G.O",dossier.ego)],
-  ["E.G.O Type",get("E.G.O Type",dossier.egoType)],
-  ["Ability 1",namedEntry(abilities[0],"Ability 1")],
-  ["Ability 2",namedEntry(abilities[1],"Ability 2")],
-  ["Ability 3",namedEntry(abilities[2],"Ability 3")],
-  ["Ability 4",namedEntry(abilities[3],"Ability 4")],
-  ["Ultimate Ability 1",namedEntry(ultimates[0],"Ultimate Ability 1")],
-  ["Ultimate Ability 2",namedEntry(ultimates[1],"Ultimate Ability 2")],
-  ["Passive Ability",namedEntry(dossier.passive,"Passive Ability")],
+  ["Affiliation",getUserDossierField("Affiliation")||get("Affiliation",dossier.affiliation)],
+  ["Grade",getUserDossierField("Grade")||get("Grade",dossier.grade)],
+  ["Appearance",isSephrus?SEPHRUS_CANONICAL_APPEARANCE:(getUserDossierField("Appearance")||get("Appearance",dossier.appearance))],
+  ["Origin",getUserDossierField("Origin")||get("Origin",dossier.origin)],
+  ["E.G.O",getUserDossierField("E.G.O")||get("E.G.O",dossier.ego)],
+  ["E.G.O Type",getUserDossierField("E.G.O Type")||get("E.G.O Type",dossier.egoType)],
+  ["Ability 1",getUserDossierField("Ability 1")||namedEntry(abilities[0],"Ability 1")],
+  ["Ability 2",getUserDossierField("Ability 2")||namedEntry(abilities[1],"Ability 2")],
+  ["Ability 3",getUserDossierField("Ability 3")||namedEntry(abilities[2],"Ability 3")],
+  ["Ability 4",getUserDossierField("Ability 4")||namedEntry(abilities[3],"Ability 4")],
+  ["Ultimate Ability 1",getUserDossierField("Ultimate Ability 1")||namedEntry(ultimates[0],"Ultimate Ability 1")],
+  ["Ultimate Ability 2",getUserDossierField("Ultimate Ability 2")||namedEntry(ultimates[1],"Ultimate Ability 2")],
+  ["Passive Ability",getUserDossierField("Passive Ability")||namedEntry(dossier.passive,"Passive Ability")],
   ...(isSephrus?[["Passive Ability 2",secondaryPassive]]:[]),
-  ["Personality",isSephrus?SEPHRUS_CANONICAL_PERSONALITY:get("Personality",dossier.personality)],
-  ["Backstory",get("Backstory",dossier.backstory)],
-  ["Likes",get("Likes",dossier.likes)],
-  ["Dislikes",get("Dislikes",dossier.dislikes)],
-  ["Overall",get("Overall",dossier.overall)]
+  ["Personality",isSephrus?SEPHRUS_CANONICAL_PERSONALITY:(getUserDossierField("Personality")||get("Personality",dossier.personality))],
+  ["Backstory",getUserDossierField("Backstory")||get("Backstory",dossier.backstory)],
+  ["Likes",getUserDossierField("Likes")||get("Likes",dossier.likes)],
+  ["Dislikes",getUserDossierField("Dislikes")||get("Dislikes",dossier.dislikes)],
+  ["Overall",getUserDossierField("Overall")||get("Overall",dossier.overall)]
  ];
  return limitDossierOutput(sections.map(([label,value])=>{
   const body=label==="Name"?String(value):applyCharacterPronouns(value,answers,characterName);
@@ -1964,10 +1964,10 @@ function makeAiDossierText(dossier,fallback){
 function storeAiDossierAnswers(dossier){
  answers.generated_title={choice:"AI-generated character detail",value:dossier.title,custom:""};
  answers.generated_race={choice:"AI-generated character detail",value:dossier.race,custom:""};
- answers.generated_affiliation={choice:"AI-generated character detail",value:dossier.affiliation,custom:""};
- answers.generated_grade={choice:"AI-generated character detail",value:dossier.grade,custom:""};
- answers.generated_appearance={choice:"AI-generated character detail",value:dossier.appearance,custom:""};
- answers.generated_origin={choice:"AI-generated character detail",value:dossier.origin,custom:""};
+ answers.generated_affiliation={choice:"AI-generated character detail",value:getUserDossierField("Affiliation")||dossier.affiliation,custom:""};
+ answers.generated_grade={choice:"AI-generated character detail",value:getUserDossierField("Grade")||dossier.grade,custom:""};
+ answers.generated_appearance={choice:"AI-generated character detail",value:getUserDossierField("Appearance")||dossier.appearance,custom:""};
+ answers.generated_origin={choice:"AI-generated character detail",value:getUserDossierField("Origin")||dossier.origin,custom:""};
  answers.generated_ego_description={choice:"AI-generated character detail",value:dossier.ego,custom:""};
  answers.generated_ego_type={choice:"AI-generated character detail",value:dossier.egoType,custom:""};
  (dossier.abilities||[]).forEach((entry,index)=>{
