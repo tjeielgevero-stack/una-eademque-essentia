@@ -1,4 +1,5 @@
-const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const PRIMARY_MODEL = "@cf/qwen/qwen3.8-27b";
+const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const MAX_BODY_BYTES = 32 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 5;
@@ -228,16 +229,23 @@ export async function onRequestPost({ request, env }) {
 
   let lastError = null;
   let lastPhase = "inference";
+  let sawValidationFailure = false;
 
-  // Try schema-constrained JSON first. If the provider rejects or cannot satisfy
-  // the schema, retry once in JSON mode and enforce the dossier shape locally.
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const mode = attempt === 0 ? "json_schema" : "json_object";
+  // Prefer Qwen 3.8 for creative dossier writing. If its structured response
+  // cannot be used, retry with JSON mode, then fall back to the previous model.
+  const attempts = [
+    { model: PRIMARY_MODEL, responseMode: "json_schema" },
+    { model: PRIMARY_MODEL, responseMode: "json_object" },
+    { model: FALLBACK_MODEL, responseMode: "json_object" }
+  ];
+
+  for (let attemptIndex = 0; attemptIndex < attempts.length; attemptIndex += 1) {
+    const { model, responseMode } = attempts[attemptIndex];
     try {
       lastPhase = "inference";
-      const result = await env.AI.run(MODEL, {
+      const result = await env.AI.run(model, {
         messages,
-        response_format: mode === "json_schema"
+        response_format: responseMode === "json_schema"
           ? { type: "json_schema", json_schema: DOSSIER_SCHEMA }
           : { type: "json_object" },
         max_tokens: 4096,
@@ -249,14 +257,16 @@ export async function onRequestPost({ request, env }) {
 
       lastPhase = "validation";
       const dossier = normalizeDossier(parseModelResult(result), isSephrus);
-      return json({ success: true, model: MODEL, dossier });
+      return json({ success: true, model, dossier });
     } catch (error) {
       lastError = error;
+      if (lastPhase === "validation") sawValidationFailure = true;
       const errorName = cleanText(error?.name || "Error", 80);
       const errorMessage = cleanText(error?.message || String(error), 500);
       console.error("[U.E.E. AI] Dossier attempt failed.", {
-        attempt: attempt + 1,
-        responseMode: mode,
+        attempt: attemptIndex + 1,
+        model,
+        responseMode,
         phase: lastPhase,
         errorName,
         errorMessage
@@ -264,9 +274,7 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
-  const errorCode = lastPhase === "validation"
-    ? "AI_OUTPUT_INVALID"
-    : "AI_MODEL_REQUEST_FAILED";
+  const errorCode = sawValidationFailure ? "AI_OUTPUT_INVALID" : "AI_MODEL_REQUEST_FAILED";
   console.error("[U.E.E. AI] Dossier generation exhausted retries.", {
     errorCode,
     errorName: cleanText(lastError?.name || "Error", 80),
