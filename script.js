@@ -62,11 +62,14 @@ function syndicateOptions(a){
 }
 
 
+function optionKey(value){
+ return String(value??"").normalize("NFKC").replace(/[’‘]/g,"'").replace(/\s+/g," ").trim().toLocaleLowerCase();
+}
 function customLastUnique(options){
  const seen=new Set(),clean=[];
- (Array.isArray(options)?options:[]).forEach(option=>{const key=String(option).trim().toLowerCase();if(!key||seen.has(key))return;seen.add(key);clean.push(option);});
- const custom=clean.filter(option=>String(option).toLowerCase()==="other / custom answer");
- return [...clean.filter(option=>String(option).toLowerCase()!=="other / custom answer"),...custom];
+ (Array.isArray(options)?options:[]).forEach(option=>{const key=optionKey(option);if(!key||seen.has(key))return;seen.add(key);clean.push(option);});
+ const custom=clean.filter(option=>optionKey(option)==="other / custom answer");
+ return [...clean.filter(option=>optionKey(option)!=="other / custom answer"),...custom];
 }
 
 const QUESTIONS = [
@@ -102,6 +105,7 @@ const QUESTIONS = [
 {id:"technical_level",category:"SKILLS & CHARACTERISTICS",title:"Technical Proficiency",description:"How exceptional is this variant within their chosen specialty? This is an OC power scale, not an official City classification.",options:["Competent professional","Highly skilled specialist","Among the best in their Office","Exceptional Grade 1-level specialist","Comparable to a renowned veteran","Color Fixer-level overall capability","Beyond ordinary City classifications (deliberate AU)","Other / custom answer"]},
 {id:"singularity_contact",category:"CITY TECHNOLOGY",title:"Singularity Exposure",description:"Has this variant encountered, worked with, or been affected by a Wing's Singularity?",options:["No known exposure","Works with technology derived from a Singularity","Directly employed by a Wing researching it","Affected by an incident involving it","Has privileged knowledge of it","Original Mirror World-specific circumstance","Unknown / undisclosed"]},
 {id:"abnormality_contact",category:"LOBOTOMY & ABNORMALITY CONTEXT",title:"Abnormality-Related Experience",description:"Abnormalities are entities associated with Lobotomy Corporation's research and the human psyche; they are not a normal place of origin. What is this variant's connection to them?",options:["No known contact","Encountered an Abnormality","Worked at a Lobotomy Corporation facility","Used extracted Abnormality E.G.O.","Has knowledge through research or records","Was involved in an Abnormality-related incident","Other / custom answer","Unknown / undisclosed"]},
+{id:"sisyphe_experience",category:"N CORP. & SPECIAL LOCATIONS",title:"Grand Magasin Sisyphe Experience",description:"Grand Magasin Sisyphe is the Department Store Age of N Corp.'s virtual Sisyphe System, not an ordinary physical store. Choose the connection that best fits this character; the freed-customer option refers to the system's collapse.",options:["Entered Grand Magasin Sisyphe as a Customer and remained inside","Was freed from the Sisyphe System when it collapsed","Lived through an earlier Age of the Sisyphe System","Worked outside the system in an N Corp. role connected to Canned Experiences","Encountered survivors or traces of Sisyphe after its destruction","Only knows Sisyphe through records or second-hand accounts","No known connection","Other / custom answer","Unknown / undisclosed"]},
 {id:"ego_status",category:"E.G.O. & DISTORTION",title:"E.G.O. / Distortion Status",description:"Choose the current known state. Personal E.G.O., Abnormality-derived E.G.O. (e.g. Hohenheim's AEDD, Gubo's Fell Bullet), and Sinner-issued Abnormality E.G.O. are different; Distortion is a separate phenomenon.",options:["No known E.G.O. or Distortion","Personally manifested E.G.O. (Effloresced E.G.O.)","Uses Abnormality-derived E.G.O.","Uses Abnormality E.G.O. (Sinner-issued)","Uses refined Lobotomy E.G.O. equipment","Volatile E.G.O. (unstable manifestation)","Has become a Distortion","Formerly distorted / unusual AU outcome","Other / custom answer","Unknown / undisclosed"]},
 {id:"ego_equipment_customizer",category:"E.G.O. LOADOUT CUSTOMIZER",title:"E.G.O. Synergy & Loadout",description:a=>a.ego_status==="Uses Abnormality E.G.O. (Sinner-issued)"?"ABNORMALITY E.G.O. (SINNER-ISSUED) — the E.G.O. the Sinners use, extracted from Abnormalities. Choose a synergy from any L Corp. or outside-L-Corp. Abnormality; the weapon field suggests every Limbus Company E.G.O.":a.ego_status==="Uses refined Lobotomy E.G.O. equipment"?"REFINED LOBOTOMY E.G.O. — choose a synergy from the original L Corp. facility archive. This is the E.G.O. extracted and refined through L Corp.'s Abnormality facilities.":"ABNORMALITY-DERIVED E.G.O. — choose a synergy from the separate outside-L-Corp. archive, including Limbus-era Abnormalities such as Der Fluchschütze. L Corp. facility entries are excluded from this list.",showIf:a=>["Uses Abnormality-derived E.G.O.","Uses Abnormality E.G.O. (Sinner-issued)","Uses refined Lobotomy E.G.O. equipment"].includes(a.ego_status),customizer:true},
 {id:"volatile_ego_state",category:"E.G.O. & DISTORTION",title:"Volatile E.G.O. Condition",description:"How does this variant's Volatile E.G.O. behave while unstable? Keep the description focused on its fictional presentation and narrative consequences.",showIf:a=>a.ego_status==="Volatile E.G.O. (unstable manifestation)",options:["Its form flickers or shifts unpredictably","Its appearance is incomplete or fragmented","Its power fluctuates with emotional strain","It is difficult to maintain for long","It manifests inconsistently under pressure","Its instability has a unique custom expression","Other / custom answer"]},
@@ -636,7 +640,11 @@ function formatCharacterDossier(name,mode,answersSource){
  const passive2=isSephrusAztiluth?(field("Passive Ability 2")||labelled("Passive Ability 2")||first("passive_ability_2","complex_passive_2","generated_passive_2")||notSet):"";
  const personality=field("Personality")||labelled("Personality")||first("advanced_personality","complex_03","generated_personality")||"Reserved and observant, the character prefers to understand a situation before deciding how much to reveal.";
  const storyParts=["advanced_concept","advanced_motivation","advanced_conflict","advanced_code","advanced_relationships","advanced_arc","advanced_extra_lore","complex_15","complex_16","complex_17","complex_18","complex_19","complex_20","complex_51","complex_52","complex_59"].map(get).filter(Boolean);
- const backstory=field("Backstory")||labelled("Backstory")||(storyParts.length?storyParts.join(" "):first("generated_backstory","backstory","upbringing","complex_14"))||notSet;
+ const backstoryBase=field("Backstory")||labelled("Backstory")||(storyParts.length?storyParts.join(" "):first("generated_backstory","backstory","upbringing","complex_14"))||notSet;
+ const sisypheRecord=get("sisyphe_experience");
+ const sisypheNote=sisypheRecord&&!/^(?:no known connection|unknown \/ undisclosed)$/i.test(sisypheRecord)?"Sisyphe connection: "+sisypheRecord+".":"";
+ const optionDetailNotes=Object.entries(a).filter(([id,item])=>id.startsWith("option_detail_")&&item&&String(item.value||"").trim()).map(([,item])=>(item.choice?item.choice+": ":"")+String(item.value).trim());
+ const backstory=[backstoryBase,sisypheNote,optionDetailNotes.length?"Option-specific details: "+optionDetailNotes.join(" "):""].filter(Boolean).join(" ");
  const naturalList=value=>{const parts=[...new Set(String(value||"").split(/[,;·]\s*/).map(x=>x.trim().replace(/^(?:and|&)\s+/i,"").replace(/[.\s]+$/,"")).filter(Boolean))];if(parts.length<2)return parts[0]||notSet;return parts.length===2?parts.join(" and "):parts.slice(0,-1).join(", ")+", and "+parts.at(-1);};
  const likesRaw=field("Likes")||labelled("Likes")||first("complex_32","complex_33","likes","generated_likes");
  const dislikesRaw=field("Dislikes")||labelled("Dislikes")||first("complex_37","complex_29","dislikes","generated_dislikes");
@@ -730,6 +738,47 @@ window.ueeRefreshOcArchive=renderOcHistory;
  sort.addEventListener("change",()=>{window.ueeSavePreference?.("archiveSort",sort.value);renderOcHistory();});
  clear?.addEventListener("click",()=>{search.value="";mode.value="all";sort.value=window.ueeReadPreference?.("archiveSort","recent")||"recent";renderOcHistory();search.focus();});
 })();
+(function setupOcArchiveBackup(){
+ const exportButton=$("oc-archive-export"),importButton=$("oc-archive-import"),fileInput=$("oc-archive-import-file"),status=$("oc-archive-backup-status");
+ if(!exportButton||!importButton||!fileInput)return;
+ const setStatus=message=>{if(status)status.textContent=message;};
+ exportButton.addEventListener("click",()=>{
+  const records=readOcArchive(),payload={format:"una-eademque-essentia-character-archive",version:1,exportedAt:new Date().toISOString(),records};
+  try{
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+   link.href=url;link.download="uee-character-archive-"+new Date().toISOString().slice(0,10)+".json";
+   document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1200);
+   setStatus("BACKUP EXPORTED · "+records.length+" CHARACTER RECORD(S).");
+  }catch{setStatus("EXPORT FAILED · YOUR LOCAL ARCHIVE WAS NOT CHANGED.");}
+ });
+ importButton.addEventListener("click",()=>fileInput.click());
+ fileInput.addEventListener("change",async()=>{
+  const file=fileInput.files&&fileInput.files[0];fileInput.value="";if(!file)return;
+  if(file.size>5*1024*1024){setStatus("IMPORT REJECTED · FILES MUST BE 5 MB OR SMALLER.");return;}
+  try{
+   const payload=JSON.parse(await file.text()),incoming=Array.isArray(payload)?payload:payload&&payload.records;
+   if(!Array.isArray(incoming))throw new Error("This file does not contain a U.E.E. character archive.");
+   const valid=incoming.filter(record=>record&&typeof record==="object"&&!Array.isArray(record)&&typeof record.name==="string"&&record.name.trim()&&record.answers&&typeof record.answers==="object"&&!Array.isArray(record.answers));
+   if(!valid.length)throw new Error("No valid character records were found in this backup.");
+   if(!window.confirm("Merge "+valid.length+" valid record(s) into this device's archive? Existing records will be kept."))return;
+   const merged=readOcArchive(),ids=new Set(merged.map(record=>String(record.id||"")));
+   const fingerprints=new Set(merged.map(record=>JSON.stringify([String(record.name||"").trim().toLocaleLowerCase(),record.mode||"simple",record.answers||{}])));
+   let imported=0,duplicates=0;
+   valid.forEach(record=>{
+    const name=record.name.trim(),mode=["simple","advanced","complex","laziness"].includes(record.mode)?record.mode:"simple",answers=record.answers;
+    const fingerprint=JSON.stringify([name.toLocaleLowerCase(),mode,answers]);
+    if(fingerprints.has(fingerprint)){duplicates++;return;}
+    let id=String(record.id||"");if(!id||ids.has(id))id="oc_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
+    const updatedAt=record.updatedAt&&Number.isFinite(Date.parse(record.updatedAt))?record.updatedAt:new Date().toISOString();
+    merged.push({id,name,mode,answers,profileSummary:formatCharacterDossier(name,mode,answers),updatedAt});
+    ids.add(id);fingerprints.add(fingerprint);imported++;
+   });
+   writeOcArchive(merged);renderOcHistory();
+   setStatus("IMPORT COMPLETE · "+imported+" ADDED · "+duplicates+" EXACT DUPLICATE(S) SKIPPED.");
+  }catch(error){setStatus("IMPORT FAILED · "+(error&&error.message?error.message:"INVALID BACKUP FILE"));}
+ });
+})();
+
 function saveCurrentOc(){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:formatCharacterDossier(characterName,creationMode,copied),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;writeOcArchive(rows);renderOcHistory();}
 function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
 // Expanded Simple Creation choices. These additions are intentionally broad, optional,
@@ -811,9 +860,9 @@ QUESTIONS.forEach(question=>{
  const original=typeof question.options==="function"?question.options:()=>question.options||[];
  if(typeof question.options==="function"){
   const dynamic=question.options;
-  question.options=answers=>[...dynamic(answers),...additions.filter(option=>!dynamic(answers).includes(option))];
+  question.options=answers=>customLastUnique([...dynamic(answers),...additions]);
  }else{
-  question.options=[...original(),...additions.filter(option=>!original().includes(option))];
+  question.options=customLastUnique([...original(),...additions]);
  }
 });
 
@@ -830,6 +879,9 @@ QUESTIONS.forEach(question=>{
  question.options=typeof original==="function"?answers=>original(answers).filter(option=>!remove.has(option)||(question.id==="workshop"&&option==="Independent craftsperson"&&answers.occupation!=="Workshop artisan or craftsperson")):original.filter(option=>!remove.has(option));
 });
 
+
+const sisypheComplexQuestion=QUESTIONS.find(question=>question.id==="sisyphe_experience");
+if(sisypheComplexQuestion)COMPLEX_QUESTIONS.push(sisypheComplexQuestion);
 
 COMPLEX_QUESTIONS.push(
  {id:"complex_ability_1",category:"COMBAT PROFILE / ABILITIES",title:"Ability 1",description:"First regular ability. Low potency (5).",freeText:true,maxLength:6000,inputLabel:"ABILITY 1"},
@@ -848,7 +900,61 @@ const DOSSIER_QUESTIONS = [
  {id:"profile_details",category:"FINAL DOSSIER / OPTIONAL DETAILS",title:"Additional Profile Details",description:"Optional: add any details that the earlier questions did not cover. Use the exact labels below if you want them placed directly into the final structured dossier. Leave blank to skip.\\n\\nTitle: \\nRace: \\nAppearance: \\nAbility 1: \\nAbility 2: \\nAbility 3: \\nAbility 4: \\nUltimate Ability 1: \\nUltimate Ability 2: \\nPassive Ability: \\nPassive Ability 2: \\nPersonality: \\nBackstory: \\nLikes: \\nDislikes: \\nOrigin: \\nAffiliation: \\nGrade: \\nOverall:",freeText:true,optional:true,maxLength:6000,inputLabel:"OPTIONAL DOSSIER DETAILS"}
 ];
 const WEAPON_QUESTION={id:"weapon_loadout",category:"COMBAT IDENTITY",title:"Weapon & Fighting Style",description:"Choose the character's non-E.G.O. fighting equipment and preferred style. This is a fictional character-design loadout; ranged ammunition uses invented archive types, not real-world specifications.",customizer:true,weaponCustomizer:true};
-function activeQuestions(){if(creationMode==="laziness")return LAZINESS_QUESTIONS;const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;return [...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS];}
+const FOLLOWUP_IGNORED_OPTION_KEYS=new Set(["other / custom answer","unknown / undisclosed","undisclosed","no known connection","no known contact","no known exposure","no status effect","none","not applicable","leave blank for now"]);
+function optionDetailToken(questionId,option){
+ const source=questionId+"::"+optionKey(option);let hash=2166136261;
+ for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return (hash>>>0).toString(36);
+}
+function optionFollowupPrompt(question,option){
+ const lead="You selected “"+option+"” for “"+question.title+".” ";
+ if(question.id==="sisyphe_experience"){
+  if(/freed from the sisyphe system/i.test(option))return lead+"What did they first notice after returning to the world outside, and what memory or habit from their time as a Customer still stays with them?";
+  if(/entered grand magasin sisyphe/i.test(option))return lead+"What did they remember most about life as a Customer, and what personal detail shows how the experience changed them?";
+  if(/earlier age/i.test(option))return lead+"What did Sisyphe look like during the Age they knew, and which remnant of that earlier world stayed with them?";
+  if(/worked outside/i.test(option))return lead+"What was their role outside the system, and how did they come to understand what happened to the Customers?";
+  if(/survivors or traces/i.test(option))return lead+"Who or what did they encounter, and how did that discovery affect their understanding of Sisyphe?";
+  return lead+"What specific memory, discovery, or consequence connects them to Sisyphe?";
+ }
+ const category=String(question.category||"").toLowerCase();
+ if(category.includes("personality")||question.id==="personality")return lead+"How does this trait appear in their everyday behavior? Give one specific habit, reaction, or contradiction that makes it their own.";
+ if(category.includes("geography")||category.includes("history"))return lead+"What detail of this place or background shaped them most, and how does it still influence their choices?";
+ if(category.includes("profession")||category.includes("affiliation"))return lead+"What responsibility, expectation, or routine comes with this role for them?";
+ if(category.includes("e.g.o.")||category.includes("distortion"))return lead+"What personal meaning does this choice carry, and how does it affect their sense of identity?";
+ if(category.includes("setting")||category.includes("timeline"))return lead+"What event or change in this period most affects their personal timeline?";
+ if(category.includes("skills")||category.includes("combat"))return lead+"How does this approach appear in a fictional scene, and what personal limitation or consequence keeps it balanced?";
+ if(category.includes("relationship")||question.id==="relationships")return lead+"What makes this connection distinct, and how has it changed the way they relate to other people?";
+ return lead+"What specific detail makes this choice unique to this character rather than just a label?";
+}
+function addOptionFollowups(questions){
+ const expanded=[];
+ questions.forEach(question=>{
+  expanded.push(question);
+  if(!question||question.freeText||question.customizer||question.weaponCustomizer||!question.options)return;
+  const answer=answers[question.id];if(!answer)return;
+  const selected=Array.isArray(answer.value)?answer.value:[answer.choice],seen=new Set();
+  selected.forEach(option=>{
+   const key=optionKey(option);
+   if(!key||seen.has(key)||FOLLOWUP_IGNORED_OPTION_KEYS.has(key))return;
+   seen.add(key);
+   expanded.push({
+    id:"option_detail_"+question.id+"_"+optionDetailToken(question.id,option),
+    category:"OPTION DETAIL / "+question.category,
+    title:"A Closer Look: "+option,
+    description:optionFollowupPrompt(question,option)+" This detail is optional; leave it blank if you have nothing else to add.",
+    freeText:true,optional:true,maxLength:1800,inputLabel:"OPTION-SPECIFIC DETAIL",
+    optionFollowup:true,optionLabel:option
+   });
+  });
+ });
+ return expanded;
+}
+function activeQuestions(){
+ if(creationMode==="laziness")return LAZINESS_QUESTIONS;
+ const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;
+ const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;
+ return addOptionFollowups([...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS]);
+}
 function values(){const v={};for(const q of activeQuestions())if(answers[q.id])v[q.id]=answers[q.id].value;return v;}
 function visible(){return activeQuestions().filter(q=>!q.showIf||q.showIf(values()));}
 const DOWNSTREAM={
@@ -868,7 +974,7 @@ const DOWNSTREAM={
 const GENERATED_DOWNSTREAM={
  title:["generated_title","generated_title_description"],epithet:["generated_title","generated_title_description"],color_title:["generated_title","generated_title_description"],
  race:["generated_race"],
- origin_type:["generated_origin","generated_backstory","generated_overall"],district:["generated_origin","generated_backstory","generated_overall"],
+ origin_type:["generated_origin","generated_backstory","generated_overall"],district:["generated_origin","generated_backstory","generated_overall"],sisyphe_experience:["generated_backstory","generated_overall"],
  upbringing:["generated_origin","generated_backstory","generated_overall"],backstreet_environment:["generated_origin","generated_backstory","generated_overall"],
  occupation:["generated_affiliation","generated_grade","generated_appearance","generated_backstory","generated_overall"],
  head_role:["generated_affiliation","generated_grade","generated_appearance","generated_backstory","generated_overall"],
@@ -1455,7 +1561,7 @@ function submit(){
   const detail=$("advanced-answer").value.trim();
   if(!detail&&q.optional){setAnswer(q,"Optional profile details","","");advance();return;}
   if(!detail){$("validation-message").textContent="PLEASE ADD A DETAIL BEFORE CONTINUING.";return;}
-  setAnswer(q,"Detailed response",detail,detail);advance();return;
+  setAnswer(q,q.optionFollowup?q.title:"Detailed response",detail,detail);advance();return;
  }
  if(q.customizer){
   if(q.weaponCustomizer){const loadout=readWeaponDraft();if(!loadout.style||!loadout.weapon){$("validation-message").textContent="CHOOSE A FIGHTING STYLE AND A WEAPON OR FOCUS.";return;}setAnswer(q,"Selected weapon loadout",loadout,"");advance();return;}

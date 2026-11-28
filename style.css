@@ -2784,3 +2784,11 @@ html.pref-low-performance .effect-bossintro *{animation:none!important;transitio
 
 .desktop-download-blocked { cursor: pointer; font: inherit; }
 .desktop-download-blocked:hover { border-color: var(--accent, #c8ad88); color: var(--accent, #c8ad88); }
+
+
+/* Website archive backup controls. */
+.oc-archive-backup-tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.oc-archive-backup-tools .text-button{min-height:38px;padding:9px 13px;border:1px solid rgba(188,164,124,.28);border-radius:3px;background:rgba(255,255,255,.025);color:var(--text,#e8dfd2);font:10px/1.4 'DM Mono',monospace;letter-spacing:.08em}
+.oc-archive-backup-tools .text-button:hover{border-color:var(--accent,#c8ad88);color:var(--accent-text,#e8d2b1)}
+.oc-archive-backup-status{min-height:1.2em;margin:7px 0 14px;color:var(--accent-text,#c8ad88);font:10px/1.5 'DM Mono',monospace;letter-spacing:.05em}
+@media(max-width:620px){.oc-archive-backup-tools{display:grid;grid-template-columns:1fr}.oc-archive-backup-tools .text-button{width:100%}}
