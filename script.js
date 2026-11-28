@@ -894,7 +894,7 @@ function renderOcHistory(){
    };
    const copy=document.createElement("button");copy.type="button";copy.className="text-button";copy.textContent="COPY DOSSIER";
    copy.onclick=async()=>{
-    const dossier=formatCharacterDossier(r.name||"Unnamed Variant",r.mode,r.answers||{});
+    const dossier=r.aiGenerated&&r.profileSummary?r.profileSummary:formatCharacterDossier(r.name||"Unnamed Variant",r.mode,r.answers||{});
     try{await navigator.clipboard.writeText(dossier);copy.textContent="COPIED";copy.disabled=true;window.setTimeout(()=>{copy.textContent="COPY DOSSIER";copy.disabled=false;},1400);}
     catch{copy.textContent="COPY UNAVAILABLE";window.setTimeout(()=>{copy.textContent="COPY DOSSIER";},1600);}
    };
@@ -945,7 +945,7 @@ window.ueeRefreshOcArchive=renderOcHistory;
     if(fingerprints.has(fingerprint)){duplicates++;return;}
     let id=String(record.id||"");if(!id||ids.has(id))id="oc_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
     const updatedAt=record.updatedAt&&Number.isFinite(Date.parse(record.updatedAt))?record.updatedAt:new Date().toISOString();
-    merged.push({id,name,mode,answers,profileSummary:formatCharacterDossier(name,mode,answers),updatedAt});
+    merged.push({id,name,mode,answers,profileSummary:record.aiGenerated&&typeof record.profileSummary==="string"&&record.profileSummary.trim()?record.profileSummary:formatCharacterDossier(name,mode,answers),aiGenerated:Boolean(record.aiGenerated),updatedAt});
     ids.add(id);fingerprints.add(fingerprint);imported++;
    });
    writeOcArchive(merged);renderOcHistory();
@@ -954,8 +954,8 @@ window.ueeRefreshOcArchive=renderOcHistory;
  });
 })();
 
-function saveCurrentOc(){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:formatCharacterDossier(characterName,creationMode,copied),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;writeOcArchive(rows);renderOcHistory();}
-function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
+function saveCurrentOc(profileSummaryOverride,aiGenerated=false){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:typeof profileSummaryOverride==="string"&&profileSummaryOverride.trim()?profileSummaryOverride:formatCharacterDossier(characterName,creationMode,copied),aiGenerated:Boolean(aiGenerated),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;writeOcArchive(rows);renderOcHistory();}
+function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;latestDossierText="";resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
 // Expanded Simple Creation choices. These additions are intentionally broad, optional,
 // and kept separate from Advanced / Complex mode so existing saved answers remain compatible.
 const SIMPLE_OPTION_EXPANSIONS = {
@@ -1801,9 +1801,202 @@ function render(){
   };$("choice-list").append(b);});
  $("custom-wrap").classList.toggle("hidden",saved.choice!=="Other / custom answer");$("custom-answer").value=saved.custom||"";$("custom-label").textContent=`CUSTOM ${q.title.toUpperCase()}`;
 }
-function finish(){
+function buildAiDossierAnswerContext(){
+ const definitions=[...QUESTIONS,...COMBAT_PROFILE_QUESTIONS,...ADVANCED_QUESTIONS,...COMPLEX_QUESTIONS,...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS,...PREFERENCE_QUESTIONS,...DOSSIER_QUESTIONS,EMOTIONAL_BURDEN_QUESTION,EMOTIONAL_AFTERMATH_QUESTION].filter(Boolean);
+ const byId=new Map(definitions.filter(question=>question&&question.id).map(question=>[question.id,question]));
+ const rows=[];
+ let total=0;
+ Object.entries(answers).forEach(([id,item])=>{
+  if(!item||id.startsWith("generated_")||/weapon|combat/i.test(id)||id==="ego_equipment_customizer")return;
+  const value=profileAnswerText(item.value??item.custom??"");
+  if(!value)return;
+  const question=byId.get(id);
+  const label=question?.title||id.replace(/^complex_/, "Complex detail ").replace(/_/g," ");
+  const limit=id==="laziness_profile"?8500:id==="profile_details"||id==="dossier_details"?6000:1800;
+  const answer=value.slice(0,limit);
+  const remaining=23000-total;
+  if(remaining<=0)return;
+  const clipped=answer.slice(0,remaining);
+  rows.push({category:question?.category||"ADDITIONAL CHARACTER DETAIL",question:label,answer:clipped});
+  total+=clipped.length;
+ });
+ return rows;
+}
+
+function getAiReservedNames(){
+ const names=[...collectSavedGeneratedNames("title"),...collectSavedGeneratedNames("ability")];
+ return [...new Set(names)].slice(-90);
+}
+function getAiExistingNames(){
+ const ids=["generated_title","generated_ability_1","generated_ability_2","generated_ability_3","generated_ability_4","generated_ultimate_1","generated_ultimate_2","generated_passive"];
+ return ids.map(id=>generatedNameFromAnswer(answers[id])).filter(Boolean);
+}
+function getUserDossierField(label){
+ const labels=["Name","Title","Race","Affiliation","Grade","Appearance","Origin","E.G.O","E.G.O Type","Ability 1","Ability 2","Ability 3","Ability 4","Ultimate Ability 1","Ultimate Ability 2","Passive Ability 2","Passive Ability","Personality","Backstory","Likes","Dislikes","Overall"];
+ for(const id of ["laziness_profile","profile_details","dossier_details","advanced_abilities","complex_abilities"]){
+  const item=answers[id],raw=String(item?.value??item?.custom??"");
+  if(!raw.trim())continue;
+  const lines=raw.split(/\r?\n/);
+  const index=lines.findIndex(line=>line.trim().toLowerCase().startsWith(label.toLowerCase()+":"));
+  if(index<0)continue;
+  const body=[lines[index].trim().slice(label.length+1).trim()];
+  for(let i=index+1;i<lines.length;i++){
+   const current=lines[i].trim();
+   if(labels.some(name=>current.toLowerCase().startsWith(name.toLowerCase()+":")))break;
+   body.push(current);
+  }
+  const value=body.join(" ").trim();
+  if(value)return value;
+ }
+ return "";
+}
+
+
+async function requestAiDossier(reservedNames){
+ const controller=new AbortController();
+ const timeout=window.setTimeout(()=>controller.abort(),45000);
+ try{
+  const response=await fetch("/api/generate-dossier",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    name:characterName,
+    mode:creationMode,
+    answers:buildAiDossierAnswerContext(),
+    reservedNames,
+    existingNames:getAiExistingNames()
+   }),
+   signal:controller.signal,
+   cache:"no-store"
+  });
+  let payload={};
+  try{payload=await response.json();}catch{}
+  if(!response.ok||!payload.success||!payload.dossier){
+   throw new Error(payload.error||"The AI dossier service is unavailable.");
+  }
+  return payload.dossier;
+ }finally{
+  window.clearTimeout(timeout);
+ }
+}
+
+function aiDossierNames(dossier){
+ return [
+  dossier?.title,
+  ...(Array.isArray(dossier?.abilities)?dossier.abilities.map(item=>item?.name):[]),
+  ...(Array.isArray(dossier?.ultimates)?dossier.ultimates.map(item=>item?.name):[]),
+  dossier?.passive?.name,
+  dossier?.secondaryPassive?.name
+ ].map(value=>String(value||"").trim()).filter(Boolean);
+}
+
+async function generateAiDossier(){
+ const reserved=getAiReservedNames();
+ let dossier=await requestAiDossier(reserved);
+ const reservedSet=new Set(reserved.map(generatedNameKey));
+ const collisions=aiDossierNames(dossier).filter(value=>reservedSet.has(generatedNameKey(value)));
+ if(collisions.length){
+  const avoid=[...new Set([...reserved,...aiDossierNames(dossier)])].slice(-160);
+  try{dossier=await requestAiDossier(avoid);}catch{}
+ }
+ return dossier;
+}
+
+function answerValueText(...ids){
+ for(const id of ids){
+  const item=answers[id];
+  const value=profileAnswerText(item?.value??item?.custom??"");
+  if(value)return value;
+ }
+ return "";
+}
+
+function aiDossierFallbackSections(fallback){
+ const sections={};
+ String(fallback||"").split(/\n\s*\n/).forEach(block=>{
+  const colon=block.indexOf(":");
+  if(colon<0)return;
+  sections[block.slice(0,colon).trim()]=block.slice(colon+1).trim();
+ });
+ return sections;
+}
+
+function makeAiDossierText(dossier,fallback){
+ const fallbackSections=aiDossierFallbackSections(fallback);
+ const get=(key,value)=>String(value||fallbackSections[key]||"Not specified.").trim();
+ const isSephrus=isSephrusAztiluthName(characterName);
+ const explicitTitle=getUserDossierField("Title")||answerValueText("title","epithet","color_title");
+ const explicitRace=getUserDossierField("Race")||answerValueText("race","species","complex_race");
+ const abilities=Array.isArray(dossier.abilities)?dossier.abilities:[];
+ const ultimates=Array.isArray(dossier.ultimates)?dossier.ultimates:[];
+ const namedEntry=(entry,label)=>entry&&entry.name&&entry.description?entry.name+" — "+entry.description:get(label,"");
+ const secondaryPassive="Una Eademque Essentia — One and the Same Essence. Across infinite Mirror Worlds, every Sephrus is the same individual living through different circumstances. His lives, histories, affiliations, and choices may diverge, yet his fundamental identity and essence remain one. Each variant accumulates distinct memories, loyalties, and consequences, but none becomes a different person at the level of his essential identity. He is neither inherently good nor evil; every Sephrus remains morally gray, defined by the choices made within his particular world.";
+ const sections=[
+  ["Name",characterName||"Unnamed Variant"],
+  ["Title",explicitTitle||get("Title",dossier.title)],
+  ["Race",explicitRace||get("Race",dossier.race||"Human")],
+  ["Affiliation",getUserDossierField("Affiliation")||get("Affiliation",dossier.affiliation)],
+  ["Grade",getUserDossierField("Grade")||get("Grade",dossier.grade)],
+  ["Appearance",isSephrus?SEPHRUS_CANONICAL_APPEARANCE:(getUserDossierField("Appearance")||get("Appearance",dossier.appearance))],
+  ["Origin",getUserDossierField("Origin")||get("Origin",dossier.origin)],
+  ["E.G.O",getUserDossierField("E.G.O")||get("E.G.O",dossier.ego)],
+  ["E.G.O Type",getUserDossierField("E.G.O Type")||get("E.G.O Type",dossier.egoType)],
+  ["Ability 1",getUserDossierField("Ability 1")||namedEntry(abilities[0],"Ability 1")],
+  ["Ability 2",getUserDossierField("Ability 2")||namedEntry(abilities[1],"Ability 2")],
+  ["Ability 3",getUserDossierField("Ability 3")||namedEntry(abilities[2],"Ability 3")],
+  ["Ability 4",getUserDossierField("Ability 4")||namedEntry(abilities[3],"Ability 4")],
+  ["Ultimate Ability 1",getUserDossierField("Ultimate Ability 1")||namedEntry(ultimates[0],"Ultimate Ability 1")],
+  ["Ultimate Ability 2",getUserDossierField("Ultimate Ability 2")||namedEntry(ultimates[1],"Ultimate Ability 2")],
+  ["Passive Ability",getUserDossierField("Passive Ability")||namedEntry(dossier.passive,"Passive Ability")],
+  ...(isSephrus?[["Passive Ability 2",secondaryPassive]]:[]),
+  ["Personality",isSephrus?SEPHRUS_CANONICAL_PERSONALITY:(getUserDossierField("Personality")||get("Personality",dossier.personality))],
+  ["Backstory",getUserDossierField("Backstory")||get("Backstory",dossier.backstory)],
+  ["Likes",getUserDossierField("Likes")||get("Likes",dossier.likes)],
+  ["Dislikes",getUserDossierField("Dislikes")||get("Dislikes",dossier.dislikes)],
+  ["Overall",getUserDossierField("Overall")||get("Overall",dossier.overall)]
+ ];
+ return limitDossierOutput(sections.map(([label,value])=>{
+  const body=label==="Name"?String(value):applyCharacterPronouns(value,answers,characterName);
+  return label+": "+body;
+ }),9000);
+}
+
+function storeAiDossierAnswers(dossier){
+ answers.generated_title={choice:"AI-generated character detail",value:dossier.title,custom:""};
+ answers.generated_race={choice:"AI-generated character detail",value:dossier.race,custom:""};
+ answers.generated_affiliation={choice:"AI-generated character detail",value:getUserDossierField("Affiliation")||dossier.affiliation,custom:""};
+ answers.generated_grade={choice:"AI-generated character detail",value:getUserDossierField("Grade")||dossier.grade,custom:""};
+ answers.generated_appearance={choice:"AI-generated character detail",value:getUserDossierField("Appearance")||dossier.appearance,custom:""};
+ answers.generated_origin={choice:"AI-generated character detail",value:getUserDossierField("Origin")||dossier.origin,custom:""};
+ answers.generated_ego_description={choice:"AI-generated character detail",value:dossier.ego,custom:""};
+ answers.generated_ego_type={choice:"AI-generated character detail",value:dossier.egoType,custom:""};
+ (dossier.abilities||[]).forEach((entry,index)=>{
+  answers["generated_ability_"+(index+1)]={choice:"AI-generated character detail",value:entry.name+" — "+entry.description,custom:""};
+ });
+ (dossier.ultimates||[]).forEach((entry,index)=>{
+  answers["generated_ultimate_"+(index+1)]={choice:"AI-generated character detail",value:entry.name+" — "+entry.description,custom:""};
+ });
+ answers.generated_passive={choice:"AI-generated character detail",value:dossier.passive.name+" — "+dossier.passive.description,custom:""};
+ if(isSephrusAztiluthName(characterName)){
+  answers.generated_passive_2={choice:"Canonical character detail",value:"Una Eademque Essentia — One and the Same Essence. Across infinite Mirror Worlds, every Sephrus is the same individual living through different circumstances. His lives, histories, affiliations, and choices may diverge, yet his fundamental identity and essence remain one. Each variant accumulates distinct memories, loyalties, and consequences, but none becomes a different person at the level of his essential identity. He is neither inherently good nor evil; every Sephrus remains morally gray, defined by the choices made within his particular world.",custom:""};
+  answers.generated_personality={choice:"Canonical character detail",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
+ }else{
+  answers.generated_personality={choice:"AI-generated character detail",value:dossier.personality,custom:""};
+ }
+ answers.generated_backstory={choice:"AI-generated character detail",value:dossier.backstory,custom:""};
+ answers.generated_likes={choice:"AI-generated character detail",value:dossier.likes,custom:""};
+ answers.generated_dislikes={choice:"AI-generated character detail",value:dossier.dislikes,custom:""};
+ answers.generated_overall={choice:"AI-generated character detail",value:dossier.overall,custom:""};
+}
+
+let dossierGenerationInProgress=false;
+let latestDossierText="";
+
+async function finish(){
+ if(dossierGenerationInProgress)return;
  pruneHiddenAnswers();
  if(creationMode==="laziness"&&String(answers.laziness_profile?.value||"").toLowerCase().includes("sephrus")){returnHomeFromLazinessSephrus();return;}
+ dossierGenerationInProgress=true;
  if(creationMode!=="laziness")completeGeneratedCharacter(characterName,answers);
  if(isSephrusAztiluthName(characterName)){
   if(creationMode==="advanced"){
@@ -1814,12 +2007,35 @@ function finish(){
    answers.complex_03={choice:"Canonical personality",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
   }
  }
- saveCurrentOc();
- $("result-character-name").textContent=characterName||"UNNAMED VARIANT";const modeStamp=$("result-creation-mode");if(modeStamp)modeStamp.textContent=(creationMode==="complex"?"COMPLEX":creationMode==="advanced"?"ADVANCED":creationMode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION DOSSIER";
- const profile=formatCharacterDossier(characterName,creationMode,answers);
- $("summary-list").innerHTML="";
- const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
+ const modeStamp=$("result-creation-mode");
+ $("result-character-name").textContent=characterName||"UNNAMED VARIANT";
+ if(modeStamp)modeStamp.textContent=(creationMode==="complex"?"COMPLEX":creationMode==="advanced"?"ADVANCED":creationMode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION DOSSIER";
+ $("summary-list").replaceChildren();
+ const loading=document.createElement("p");loading.className="small-note";loading.textContent="THE ARCHIVE IS COMPOSING YOUR DOSSIER WITH AI…";$("summary-list").append(loading);
+ const status=$("copy-status");if(status)status.textContent="AI GENERATION IN PROGRESS";
+ ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
  screen("result");
+ const fallbackProfile=formatCharacterDossier(characterName,creationMode,answers);
+ let profile=fallbackProfile,aiGenerated=false,statusMessage="AI UNAVAILABLE · BUILT-IN DOSSIER FALLBACK USED";
+ try{
+  const aiDossier=await generateAiDossier();
+  storeAiDossierAnswers(aiDossier);
+  profile=makeAiDossierText(aiDossier,fallbackProfile);
+  aiGenerated=true;
+  statusMessage="AI-GENERATED DOSSIER · CLOUDFARE WORKERS AI · LLAMA 3.3 70B";
+ }catch(error){
+  const reason=String(error?.message||"");
+  if(/binding is not configured/i.test(reason))statusMessage="CLOUDFLARE AI BINDING NOT CONFIGURED · BUILT-IN FALLBACK USED";
+  else if(/too many dossier requests/i.test(reason))statusMessage="AI REQUEST LIMIT REACHED · BUILT-IN FALLBACK USED";
+  else statusMessage="AI GENERATION UNAVAILABLE · BUILT-IN FALLBACK USED";
+ }
+ latestDossierText=profile;
+ saveCurrentOc(profile,aiGenerated);
+ $("summary-list").replaceChildren();
+ const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
+ if(status)status.textContent=statusMessage;
+ ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=false;});
+ dossierGenerationInProgress=false;
 }
 function advance(){pruneHiddenAnswers();index++;if(index>=visible().length)finish();else render();}
 function submit(){
@@ -1884,8 +2100,8 @@ function randomizeAll(mode=creationMode){
  }
  pruneHiddenAnswers();finish();
 }
-function summary(){return formatCharacterDossier(characterName,creationMode,answers);}
-$("begin-button").onclick=()=>{resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
+function summary(){return latestDossierText||formatCharacterDossier(characterName,creationMode,answers);}
+$("begin-button").onclick=()=>{latestDossierText="";resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
 $("name-back").onclick=()=>screen("mode");
 $("name-continue").onclick=()=>{
  const entered=$("character-name").value.trim();
@@ -1932,7 +2148,7 @@ $("home-button").onclick=()=>screen("home");
 $("back-button").onclick=()=>{if(index>0){index--;render();}else{screen("mode");}};
 $("next-button").onclick=submit;
 $("edit-button").onclick=()=>{index=0;render();screen("picker");};
-$("restart-button").onclick=()=>{answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
+$("restart-button").onclick=()=>{latestDossierText="";answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
 $("copy-button").onclick=async()=>{try{await navigator.clipboard.writeText(summary());$("copy-status").textContent="SUMMARY COPIED TO CLIPBOARD.";}catch{$("copy-status").textContent="CLIPBOARD UNAVAILABLE. PLEASE COPY MANUALLY.";}}
 
 // MIRROR ARENA: a lightweight fictional OC matchup simulator.
