@@ -1872,7 +1872,9 @@ async function requestAiDossier(reservedNames){
   let payload={};
   try{payload=await response.json();}catch{}
   if(!response.ok||!payload.success||!payload.dossier){
-   throw new Error(payload.error||"The AI dossier service is unavailable.");
+   const error=new Error(payload.error||"The AI dossier service is unavailable.");
+   error.code=String(payload.code||"");
+   throw error;
   }
   return payload.dossier;
  }finally{
@@ -2027,7 +2029,9 @@ async function finish(){
   const reason=String(error?.message||"");
   if(/binding is not configured/i.test(reason))statusMessage="CLOUDFLARE AI BINDING NOT CONFIGURED · BUILT-IN FALLBACK USED";
   else if(/too many dossier requests/i.test(reason))statusMessage="AI REQUEST LIMIT REACHED · BUILT-IN FALLBACK USED";
-  else statusMessage="AI GENERATION UNAVAILABLE · BUILT-IN FALLBACK USED";
+  else statusMessage=error?.code
+   ?"AI GENERATION FAILED · "+String(error.code).replace(/[^A-Z0-9_]/g,"").slice(0,48)+" · BUILT-IN FALLBACK USED"
+   :"AI GENERATION UNAVAILABLE · BUILT-IN FALLBACK USED";
  }
  latestDossierText=profile;
  saveCurrentOc(profile,aiGenerated);

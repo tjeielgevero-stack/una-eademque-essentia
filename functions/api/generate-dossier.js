@@ -6,7 +6,6 @@ const rateBuckets = new Map();
 
 const ENTRY_SCHEMA = {
   type: "object",
-  additionalProperties: false,
   properties: {
     name: { type: "string" },
     description: { type: "string" }
@@ -16,7 +15,6 @@ const ENTRY_SCHEMA = {
 
 const DOSSIER_SCHEMA = {
   type: "object",
-  additionalProperties: false,
   properties: {
     title: { type: "string" },
     race: { type: "string" },
@@ -26,8 +24,8 @@ const DOSSIER_SCHEMA = {
     origin: { type: "string" },
     ego: { type: "string" },
     egoType: { type: "string" },
-    abilities: { type: "array", items: ENTRY_SCHEMA, minItems: 4, maxItems: 4 },
-    ultimates: { type: "array", items: ENTRY_SCHEMA, minItems: 2, maxItems: 2 },
+    abilities: { type: "array", items: ENTRY_SCHEMA },
+    ultimates: { type: "array", items: ENTRY_SCHEMA },
     passive: ENTRY_SCHEMA,
     secondaryPassive: ENTRY_SCHEMA,
     personality: { type: "string" },
@@ -223,26 +221,59 @@ export async function onRequestPost({ request, env }) {
     selectedAnswers: answers
   });
 
-  try {
-    const result = await env.AI.run(MODEL, {
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ],
-      response_format: {
-        type: "json_schema",
-        json_schema: DOSSIER_SCHEMA
-      },
-      max_tokens: 3000,
-      temperature: 1.0,
-      top_p: 0.94,
-      frequency_penalty: 0.25,
-      presence_penalty: 0.2
-    });
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt }
+  ];
 
-    const dossier = normalizeDossier(parseModelResult(result), isSephrus);
-    return json({ success: true, model: MODEL, dossier });
-  } catch {
-    return json({ error: "AI generation failed. The built-in dossier generator can be used as a fallback." }, 502);
+  let lastError = null;
+  let lastPhase = "inference";
+
+  // Try schema-constrained JSON first. If the provider rejects or cannot satisfy
+  // the schema, retry once in JSON mode and enforce the dossier shape locally.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const mode = attempt === 0 ? "json_schema" : "json_object";
+    try {
+      lastPhase = "inference";
+      const result = await env.AI.run(MODEL, {
+        messages,
+        response_format: mode === "json_schema"
+          ? { type: "json_schema", json_schema: DOSSIER_SCHEMA }
+          : { type: "json_object" },
+        max_tokens: 4096,
+        temperature: 0.85,
+        top_p: 0.92,
+        frequency_penalty: 0.25,
+        presence_penalty: 0.2
+      });
+
+      lastPhase = "validation";
+      const dossier = normalizeDossier(parseModelResult(result), isSephrus);
+      return json({ success: true, model: MODEL, dossier });
+    } catch (error) {
+      lastError = error;
+      const errorName = cleanText(error?.name || "Error", 80);
+      const errorMessage = cleanText(error?.message || String(error), 500);
+      console.error("[U.E.E. AI] Dossier attempt failed.", {
+        attempt: attempt + 1,
+        responseMode: mode,
+        phase: lastPhase,
+        errorName,
+        errorMessage
+      });
+    }
   }
+
+  const errorCode = lastPhase === "validation"
+    ? "AI_OUTPUT_INVALID"
+    : "AI_MODEL_REQUEST_FAILED";
+  console.error("[U.E.E. AI] Dossier generation exhausted retries.", {
+    errorCode,
+    errorName: cleanText(lastError?.name || "Error", 80),
+    errorMessage: cleanText(lastError?.message || String(lastError || "Unknown error"), 500)
+  });
+  return json({
+    error: "AI generation failed. The built-in dossier generator can be used as a fallback.",
+    code: errorCode
+  }, 502);
 }
