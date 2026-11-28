@@ -485,6 +485,20 @@ function profileFieldsFromAnswers(a){
  return {get,first,combine,detailText,labelled};
 }
 function generatedPick(items){return items[Math.floor(Math.random()*items.length)];}
+
+const GENERATED_NAME_LEXICON={
+"identity and selfhood":{concept:["identity","selfhood","name","reflection","portrait","essence","persona","memory","origin","face","mirror","inheritance","truth","existence","recognition"],emotion:["resolve","uncertainty","longing","defiance","wonder","doubt","conviction","yearning","acceptance","pride","shame","clarity"],image:["glass","veil","ink","echo","mask","mirror","horizon","silhouette","shard","portrait","threshold","candle"],adj:["unwritten","hollow","veiled","fractured","nameless","borrowed","unbroken","forgotten","pale","distant","hidden","quiet","restless","unclaimed"],verb:["remain","return","remember","awaken","reveal","become","endure","wander","recognize"]},
+"freedom and confinement":{concept:["freedom","escape","choice","liberty","defiance","release","captivity","boundary","horizon","permission","departure","will","threshold","possibility"],emotion:["defiance","yearning","restlessness","hope","resolve","rebellion","relief","impatience","courage","longing"],image:["gate","chain","window","cage","key","road","wall","door","sky","compass","bridge","shackle"],adj:["unchained","forbidden","open","distant","unbound","restless","limitless","fractured","silent","wayward","unclaimed","endless"],verb:["escape","wander","unfasten","break","cross","depart","unravel","return","choose"]},
+"memory and regret":{concept:["memory","regret","remembrance","grief","yesterday","absence","history","nostalgia","loss","aftermath","recollection","remnant","apology","farewell"],emotion:["sorrow","remorse","yearning","tenderness","melancholy","guilt","mourning","longing","bitterness","acceptance","devotion"],image:["ash","letter","photograph","dust","rain","refrain","archive","hourglass","keepsake","footprint","page","echo"],adj:["forgotten","unspoken","lingering","last","faded","unforgiven","hushed","distant","unfinished","sepia","hollow","wistful"],verb:["remember","mourn","return","forgive","revisit","preserve","linger","fade","reconcile"]},
+"ambition and recognition":{concept:["ambition","pride","prestige","recognition","glory","mastery","legacy","greatness","vanity","triumph","reputation","honor","aspiration","renown"],emotion:["pride","envy","confidence","arrogance","determination","hunger","vanity","shame","admiration","rivalry","defiance","desire"],image:["crown","throne","laurel","stage","spotlight","medal","monument","summit","banner","gilding","pedestal","applause"],adj:["uncrowned","gilded","vainglorious","unseen","radiant","haughty","unyielding","ambitious","hollow","resplendent","unrivaled","restless"],verb:["ascend","prevail","outshine","endure","conquer","earn","surpass","rise","be remembered"]},
+"love and attachment":{concept:["love","devotion","affection","embrace","attachment","bond","intimacy","loyalty","tenderness","care","vow","belonging","desire","yearning","fidelity"],emotion:["adoration","jealousy","longing","compassion","devotion","heartbreak","trust","desperation","tenderness","resentment","affection","spite","hatred"],image:["thread","ribbon","garden","lantern","hearth","hand","flower","nest","tether","letter","silk","veil"],adj:["devoted","tender","possessive","cherished","forsaken","ardent","fragile","unyielding","jealous","gentle","wounded"],verb:["embrace","cherish","cling","protect","remember","betray","forgive","remain","yearn"]},
+"isolation and alienation":{concept:["isolation","alienation","solitude","distance","estrangement","loneliness","exile","silence","absence","separation","anonymity","disconnection","otherness"],emotion:["loneliness","detachment","yearning","apathy","dread","resignation","shame","longing","unease","indifference","melancholy"],image:["lighthouse","shore","empty room","balcony","corridor","crowd","island","window","streetlight","shadow","threshold","empty seat"],adj:["solitary","unseen","distant","forgotten","nameless","unwanted","hollow","silent","strange","unfamiliar","severed","cold"],verb:["withdraw","wander","vanish","wait","drift","linger","depart","remain","return"]},
+"order and control":{concept:["order","control","discipline","precision","authority","structure","symmetry","command","measure","certainty","rule","design","calculation","fate"],emotion:["composure","certainty","restraint","suspicion","pride","dread","resolve","rigidity","patience","defiance","conviction"],image:["clockwork","equation","compass","ledger","scale","mechanism","grid","covenant","blueprint","needle","gear","axis"],adj:["measured","unerring","immaculate","rigid","ivory","calculated","precise","unyielding","clockwork","ordered","perfect","hushed"],verb:["measure","correct","calculate","command","align","restrain","govern","reconcile","endure"]},
+"change and acceptance":{concept:["change","acceptance","becoming","renewal","transformation","growth","departure","rebirth","tomorrow","possibility","adaptation","forgiveness","continuance"],emotion:["hope","resignation","courage","acceptance","uncertainty","resolve","relief","wonder","grief","optimism","defiance"],image:["chrysalis","dawn","season","page","seed","bridge","horizon","molt","rainfall","spring","ember","road"],adj:["unfinished","renewed","becoming","altered","unfamiliar","tender","emergent","second","waking","weathered","unafraid","new"],verb:["become","begin","transform","forgive","awaken","continue","change","bloom","return"]}
+};
+const GENERATED_NAME_PATTERNS={title:["The {adj} {noun} of {concept}","A {adj} {noun} Beneath {image}","Where {concept} Learns to {verb}","The {emotion} Behind the {noun}","A Testament to {concept} and {noun}","Of {noun}, {concept}, and {emotion}","An {adj} {noun} for the {concept}","The {image} That {verb}s {concept}"],ability:["The {adj} {noun} of {concept}","{concept} in the {adj} {noun}","A {noun} of {emotion} and {image}","Where {noun} Becomes {concept}","The {emotion} Beneath {image}","A {adj} Testament to {concept}","The {noun} That {verb}s the {image}","An {image} of {concept} and {emotion}"],ultimate:["When {concept} Becomes {noun}","The {adj} {noun} Beyond {image}","At the End of {concept} and {noun}","An {emotion} Without {noun}","The Last {noun} of {concept}","Where {image} Gives Way to {concept}","A {adj} Requiem for {noun} and {concept}"],passive:["The {noun} That {verb}s","An {adj} {noun} of {concept}","Within the {noun} of {emotion}","The {image} Beneath {concept}","A {noun} Kept Through {emotion}","The {adj} Art of {verb}ing","What Remains of {concept}"]};
+function generatedThemeKey(theme){const v=String(theme||"").toLowerCase();if(/freedom|confinement|escape|cage|liberty/.test(v))return "freedom and confinement";if(/memory|regret|grief|remorse|nostalgia/.test(v))return "memory and regret";if(/ambition|recognition|pride|glory|prestige/.test(v))return "ambition and recognition";if(/love|attachment|devotion|affection|embrace|desire|hatred|spite/.test(v))return "love and attachment";if(/isolation|alienation|loneliness|solitude|exile/.test(v))return "isolation and alienation";if(/order|control|discipline|authority/.test(v))return "order and control";if(/change|acceptance|transformation|renewal/.test(v))return "change and acceptance";return "identity and selfhood";}
+function generatedNameCandidates(theme,kind="ability"){const bank=GENERATED_NAME_LEXICON[generatedThemeKey(theme)]||GENERATED_NAME_LEXICON["identity and selfhood"],patterns=GENERATED_NAME_PATTERNS[kind]||GENERATED_NAME_PATTERNS.ability,pick=items=>items[Math.floor(Math.random()*items.length)],result=new Set();for(let i=0;i<1800&&result.size<420;i++){const phrase=pick(patterns).replace(/\{(adj|noun|concept|emotion|image|verb)\}/g,(_,key)=>pick(key==="noun"?bank.image.concat(bank.concept):key==="adj"?bank.adj:bank[key]||bank.concept));const cleaned=phrase.replace(/\s+/g," ").trim().replace(/\b\w/g,c=>c.toUpperCase());if(cleaned.split(/\s+/).length>=3)result.add(cleaned);}return [...result];}
 function putGenerated(target,id,value){if(!target[id]||!profileAnswerText(target[id].value??target[id].custom).trim())target[id]={choice:"Generated character detail",value,custom:""};}
 const GENERATED_TITLE_POOLS = {
  "identity and selfhood":["The Face Beneath the Name","A Portrait Without an Owner","The Name I Kept","The Last Reflection","An Unfinished Self","The Shape of My Shadow","The Witness in the Glass","A Thousand Borrowed Faces","The Person Behind the Mask","An Echo Named Mine","The Unwritten Heir","The Mirror's Remaining Light","A Self in Fragments","The Name Beyond Names","The Quiet Original","The Face That Stayed"],
@@ -588,9 +602,9 @@ function completeGeneratedCharacter(name,source){
  const egoTrigger=v.ego_trigger||v.ego_form||v.complex_45||"a moment when the character could no longer ignore a defining truth about themself";
  const statusValues=(Array.isArray(v.status_infliction)?v.status_infliction:[v.status_infliction]).filter(x=>x&&x!=="No status effect");
  const statusPhrase=statusValues.length?"The selected effects, "+statusValues.join(", ")+", are woven into the mark and the surrounding echoes, tying the character's status profile to the E.G.O.'s central theme.":"The mark reinforces the E.G.O.'s symbolic presence even when no separate status effect is selected.";
- const titleNamePool=GENERATED_TITLE_POOLS[Object.keys(GENERATED_TITLE_POOLS).find(key=>key.toLowerCase()===String(egoTheme).toLowerCase())]||Object.values(GENERATED_TITLE_POOLS).flat();
+ const titleNamePool=generatedNameCandidates(egoTheme,"title");
   const usedTitleNames=collectSavedGeneratedNames("title");
-  const generatedTitle=existingOrUniqueGeneratedName(a.generated_title,titleNamePool,usedTitleNames,new Set());
+  const generatedTitle=String(v.title||"").trim()||existingOrUniqueGeneratedName(a.generated_title,titleNamePool,usedTitleNames,new Set());
   a.generated_title={choice:"Generated character detail",value:generatedTitle,custom:""};
  const titleName=v.title||v.epithet||v.color_title||a.generated_title?.value||"The Unwritten Oath";
  const titleMeaning=/gilded exile/i.test(titleName)?"The epithet contrasts refinement with estrangement: “Gilded” suggests a carefully maintained public image, while “Exile” points to distance, solitude, or a life lived apart from ordinary belonging.": "The epithet is a thematic description of the impression this character leaves on others, reflecting the history and personal contradictions recorded in the dossier.";
@@ -624,7 +638,7 @@ function completeGeneratedCharacter(name,source){
  const approach=String(combat).toLowerCase();
  const usedAbilityNames=collectSavedGeneratedNames("ability");
  const localAbilityNames=new Set();
- const abilityNames=GENERATED_ABILITY_NAME_POOLS.map((pool,index)=>existingOrUniqueGeneratedName(a["generated_ability_"+(index+1)],pool,usedAbilityNames,localAbilityNames));
+ const abilityNames=Array.from({length:4},(_,index)=>existingOrUniqueGeneratedName(a["generated_ability_"+(index+1)],generatedNameCandidates(egoTheme,"ability"),usedAbilityNames,localAbilityNames));
  const abilityDescriptions=[
   abilityNames[0]+" — The character observes the rhythm of an exchange before answering with a measured surge of E.G.O. energy. Rather than relying on spectacle, the ability turns patience and accumulated awareness into one deliberate moment of pressure. Its controlled pacing gives shape to a "+approach+" approach and carries visual motifs drawn from "+motifs+".",
   abilityNames[1]+" — Several translucent echoes appear around the character, each moving a fraction out of step with the original. The overlapping images make the character's presence seem to shift between possible positions, allowing an exchange to be redirected or interrupted within the fiction of the encounter. The echoes resemble imperfect reflections of "+motifs+".",
@@ -632,13 +646,13 @@ function completeGeneratedCharacter(name,source){
   abilityNames[3]+" — The character draws lingering echoes into a single, carefully timed manifestation. The separate images align and resolve into one decisive expression of the E.G.O., bringing the ability's earlier motifs together rather than introducing an unrelated power. The result reflects the character's "+approach+" temperament and leaves the encounter visibly altered by "+motifs+"."
  ];
  abilityNames.forEach((abilityName,index)=>{a["generated_ability_"+(index+1)]={choice:"Generated character detail",value:abilityDescriptions[index],custom:""};});
- const ultimateNames=GENERATED_ULTIMATE_NAME_POOLS.map((pool,index)=>existingOrUniqueGeneratedName(a["generated_ultimate_"+(index+1)],pool,usedAbilityNames,localAbilityNames));
+ const ultimateNames=Array.from({length:2},(_,index)=>existingOrUniqueGeneratedName(a["generated_ultimate_"+(index+1)],generatedNameCandidates(egoTheme,"ultimate"),usedAbilityNames,localAbilityNames));
  const ultimateDescriptions=[
   ultimateNames[0]+" — The E.G.O. expands into a vast symbolic field, each echo repeating a different fragment of the character's presence. Those fragments act as one continuous manifestation, surrounding the scene with the visual language of "+motifs+". Its scale reflects the character's accumulated convictions rather than granting a consequence-free solution.",
   ultimateNames[1]+" — The scattered echoes converge and reveal the E.G.O.'s complete symbolic form. The manifestation brings its accumulated marks, reflections, and lingering images into one coherent image, exposing the meaning that connected them from the beginning. Its final expression reflects the character's relationship with "+motifs+" and the choices that shaped it."
  ];
  ultimateNames.forEach((abilityName,index)=>{a["generated_ultimate_"+(index+1)]={choice:"Generated character detail",value:ultimateDescriptions[index],custom:""};});
- const passiveName=existingOrUniqueGeneratedName(a.generated_passive,GENERATED_PASSIVE_NAMES,usedAbilityNames,localAbilityNames);
+ const passiveName=existingOrUniqueGeneratedName(a.generated_passive,generatedNameCandidates(egoTheme,"passive"),usedAbilityNames,localAbilityNames);
  a.generated_passive={choice:"Generated character detail",value:passiveName+" — The character's composure becomes most apparent when circumstances turn against them. Rather than allowing pressure to dictate their next decision, they narrow their attention to what remains within their control and continue with deliberate focus. This passive expresses "+motifs+" through a habitual response, without removing pressure or consequences.",custom:""};
  putGenerated(a,"generated_passive_2","Quiet Continuance — Even after a plan is interrupted or an encounter becomes uncertain, the character retains a steady sense of purpose. This secondary trait represents the habits and convictions that remain when immediate confidence has been tested, allowing them to return to their chosen course without pretending that setbacks have not occurred.");
  const traits=Array.isArray(v.personality)?v.personality.filter(x=>x&&x!=="Other / custom answer"):String(v.personality||"").trim();
@@ -1305,7 +1319,8 @@ function showSephrusAfterimage(messageText){
   [0,25,52,73,100],
   [0,20,50,78,100],
   [0,24,47,75,100],
-  [0,22,51,74,100]
+  [0,22,51,74,100],
+  {id:"title",category:"CHARACTER IDENTITY / PERSONAL EPITHET",title:"Character Title",noOptionFollowups:true,description:"Give this character a title, epithet, alias, or personal designation. Leave this blank and the archive will generate one from the character's selected themes.",freeText:true,optional:true,maxLength:120,inputLabel:"CUSTOM CHARACTER TITLE (OPTIONAL)"}
  ];
  const gridY=[0,22,49,75,100];
  const grid=gridY.map((y,row)=>gridX[row].map(x=>({x,y})));
@@ -1999,7 +2014,7 @@ async function finish(){
  pruneHiddenAnswers();
  if(creationMode==="laziness"&&String(answers.laziness_profile?.value||"").toLowerCase().includes("sephrus")){returnHomeFromLazinessSephrus();return;}
  dossierGenerationInProgress=true;
- if(creationMode!=="laziness")completeGeneratedCharacter(characterName,answers);
+ completeGeneratedCharacter(characterName,answers);
  if(isSephrusAztiluthName(characterName)){
   if(creationMode==="advanced"){
    answers.advanced_appearance={choice:"Canonical appearance",value:SEPHRUS_CANONICAL_APPEARANCE,custom:""};
@@ -2017,24 +2032,10 @@ async function finish(){
  const status=$("copy-status");if(status)status.textContent="AI GENERATION IN PROGRESS";
  ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
  screen("result");
- const fallbackProfile=formatCharacterDossier(characterName,creationMode,answers);
- let profile=fallbackProfile,aiGenerated=false,statusMessage="AI UNAVAILABLE · BUILT-IN DOSSIER FALLBACK USED";
- try{
-  const aiDossier=await generateAiDossier();
-  storeAiDossierAnswers(aiDossier);
-  profile=makeAiDossierText(aiDossier,fallbackProfile);
-  aiGenerated=true;
-  statusMessage="AI-GENERATED DOSSIER · CLOUDFARE WORKERS AI · LLAMA 3.3 70B";
- }catch(error){
-  const reason=String(error?.message||"");
-  if(/binding is not configured/i.test(reason))statusMessage="CLOUDFLARE AI BINDING NOT CONFIGURED · BUILT-IN FALLBACK USED";
-  else if(/too many dossier requests/i.test(reason))statusMessage="AI REQUEST LIMIT REACHED · BUILT-IN FALLBACK USED";
-  else statusMessage=error?.code
-   ?"AI GENERATION FAILED · "+String(error.code).replace(/[^A-Z0-9_]/g,"").slice(0,48)+" · BUILT-IN FALLBACK USED"
-   :"AI GENERATION UNAVAILABLE · BUILT-IN FALLBACK USED";
- }
+ const profile=formatCharacterDossier(characterName,creationMode,answers);
+ const statusMessage="LOCAL DOSSIER GENERATED · NO AI SERVICE REQUIRED";
  latestDossierText=profile;
- saveCurrentOc(profile,aiGenerated);
+ saveCurrentOc(profile,false);
  $("summary-list").replaceChildren();
  const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
  if(status)status.textContent=statusMessage;
