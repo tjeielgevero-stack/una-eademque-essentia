@@ -580,10 +580,8 @@ function completeGeneratedCharacter(name,source){
  if(![v.advanced_concept,v.advanced_motivation,v.advanced_conflict,v.advanced_code,v.advanced_relationships,v.advanced_arc,v.complex_15,v.complex_16,v.complex_17,v.complex_18,v.complex_19,v.complex_20,v.complex_51,v.complex_52,v.complex_59].some(value=>String(value||"").trim()))putGenerated(a,"generated_backstory",story);
  if(![v.likes_preferences,v.likes,v.complex_32,v.complex_33].some(value=>String(value||"").trim()))putGenerated(a,"generated_likes",generatedPick(["Quiet libraries, carefully prepared tea, old orchestral recordings, and people who keep their promises","Rain against windows, intricate craftsmanship, formal attire, and thoughtful conversation","Antique books, orderly rooms, subtle humor, and well-made objects","Late-night city lights, refined cuisine, handwritten notes, and dependable companions"]));
  if(![v.dislikes_preferences,v.dislikes,v.complex_37,v.complex_29].some(value=>String(value||"").trim()))putGenerated(a,"generated_dislikes",generatedPick(["Careless promises, needless cruelty, loud self-importance, and being treated as a possession","Wastefulness, public humiliation, broken agreements, and false authority","Intrusive questions, deliberate dishonesty, and avoidable collateral damage","Condescension, performative loyalty, and having choices made for them"]));
- const emotionalBurdenRecorded=!!buildEmotionalBurdenNarrative(a.emotional_burdens,a.emotional_aftermath);
-  const egoOverview=egoNearManifestation?"Their relationship with E.G.O. and Distortion remains unresolved; neither manifestation has occurred.":egoAbsent?"No personal E.G.O. or Distortion is currently recorded.":"Their recorded E.G.O. state and its symbolism form part of their wider identity.";
-  const emotionalOverview=emotionalBurdenRecorded?"Their emotional history informs how they approach trust, responsibility, and connection without reducing their identity to suffering.":"";
-  putGenerated(a,"generated_overall","This variant is recorded as "+(v.fixer_grade?v.fixer_grade+" Fixer":rank)+(v.association_position?" and serves as "+v.association_position:"")+", with a primary affiliation to "+(organizations.join(" and ")||"independent work")+". Their history in "+originPlace+" and "+upbringingContext+" shaped the values they bring to that role. "+egoOverview+" "+emotionalOverview+" Their "+approach+" approach and morally complicated choices keep responsibility, ambition, and personal conviction in constant tension.");
+ const egoOverview=egoNearManifestation?"Their relationship with E.G.O. and Distortion remains unresolved; neither manifestation has occurred.":egoAbsent?"No personal E.G.O. or Distortion is currently recorded.":"Their recorded E.G.O. state and its symbolism form part of their wider identity.";
+  putGenerated(a,"generated_overall","This variant is recorded as "+(v.fixer_grade?v.fixer_grade+" Fixer":rank)+(v.association_position?" and serves as "+v.association_position:"")+", with a primary affiliation to "+(organizations.join(" and ")||"independent work")+". Their history in "+originPlace+" and "+upbringingContext+" shaped the values they bring to that role. "+egoOverview+" Their "+approach+" approach and morally complicated choices keep responsibility, ambition, and personal conviction in constant tension.");
  if(sephrus){
   putGenerated(a,"generated_title","The Same Essence");
   putGenerated(a,"generated_race",v.race||"Human");
@@ -756,7 +754,9 @@ function formatCharacterDossier(name,mode,answersSource){
  const dislikesRaw=field("Dislikes")||labelled("Dislikes")||first("dislikes_preferences","dislikes","complex_37","complex_29","generated_dislikes");
  const likes=likesRaw&&likesRaw.length>160?likesRaw:(likesRaw?"The character enjoys "+naturalList(likesRaw)+".":notSet);
  const dislikes=dislikesRaw&&dislikesRaw.length>160?dislikesRaw:(dislikesRaw?"The character dislikes "+naturalList(dislikesRaw)+".":notSet);
- const overall=field("Overall")||labelled("Overall")||first("complex_60","generated_overall")||[name||"Unnamed Variant",title!==notSet?"— "+title:"",occupation?"is a "+occupation:"",affiliation!==notSet?"affiliated with "+affiliation:"",grade!==notSet?"recorded as "+grade:""].filter(Boolean).join(" ")||notSet;
+ const overallBase=field("Overall")||labelled("Overall")||first("complex_60","generated_overall")||[name||"Unnamed Variant",title!==notSet?"— "+title:"",occupation?"is a "+occupation:"",affiliation!==notSet?"affiliated with "+affiliation:"",grade!==notSet?"recorded as "+grade:""].filter(Boolean).join(" ")||notSet;
+  const emotionalOverview=buildEmotionalBurdenNarrative(a.emotional_burdens,a.emotional_aftermath)?"Their recorded emotional history informs how they approach trust, responsibility, and connection without reducing their identity to suffering.":"";
+  const overall=[overallBase,emotionalOverview].filter(Boolean).join(" ");
  const sections=[
   ["Name",field("Name")||name||"Unnamed Variant"],["Title",title],["Race",race],
   ["Affiliation",affiliation],["Grade",grade],["Appearance",appearance],["Origin",origin],
@@ -1715,7 +1715,7 @@ function render(){
    if(fractureStatus)$("choice-list").append(fractureStatus);
    const custom=selected.includes("Other / custom answer");
    $("custom-wrap").classList.toggle("hidden",!custom);$("custom-answer").value=saved.custom||"";
-   $("custom-label").textContent="CUSTOM PERSONALITY";
+   $("custom-label").textContent=q.id==="personality"?"CUSTOM PERSONALITY":"CUSTOM "+q.title.toUpperCase();
    $("next-button").classList.remove("hidden");
     $("next-button").textContent=index===qs.length-1?"CONFIRM & COMPLETE":q.id==="personality"?"SAVE PERSONALITY & CONTINUE":q.id.includes("status_infliction")?"SAVE ABILITIES & STATUS":"SAVE SELECTIONS & CONTINUE";
    return;
@@ -1772,7 +1772,7 @@ function submit(){
   if(!Object.values(loadout).some(Boolean)){$("validation-message").textContent="ADD AT LEAST ONE SYNERGY, SUIT, E.G.O WEAPON VALUE, OR GIFT.";return;}
   setAnswer(q,"Custom E.G.O. loadout",loadout,"");advance();return;
  }
- if(q.multiple){const selected=Array.isArray(answers[q.id]?.value)?answers[q.id].value:[];if(!selected.length){$("validation-message").textContent=q.id==="personality"?"SELECT AT LEAST ONE PERSONALITY TRAIT.":"SELECT AT LEAST ONE STATUS EFFECT.";return;}if(selected.includes("Other / custom answer")){const custom=$("custom-answer").value.trim();if(!custom){$("validation-message").textContent="PLEASE ENTER YOUR CUSTOM ANSWER.";return;}setAnswer(q,"Other / custom answer",["Other / custom answer"],custom);}else setAnswer(q,"Selected options",selected,"");advance();return;}
+ if(q.multiple){const selected=Array.isArray(answers[q.id]?.value)?answers[q.id].value:[];if(!selected.length){$("validation-message").textContent=q.id==="personality"?"SELECT AT LEAST ONE PERSONALITY TRAIT.":q.id.includes("status_infliction")?"SELECT AT LEAST ONE STATUS EFFECT.":"SELECT AT LEAST ONE OPTION.";return;}if(selected.includes("Other / custom answer")){const custom=$("custom-answer").value.trim();if(!custom){$("validation-message").textContent="PLEASE ENTER YOUR CUSTOM ANSWER.";return;}setAnswer(q,"Other / custom answer",["Other / custom answer"],custom);}else setAnswer(q,"Selected options",selected,"");advance();return;}
  const choice=[...$("choice-list").children].find(b=>b.dataset.selected==="true")?.lastElementChild.textContent;
  if(!choice){$("validation-message").textContent="PLEASE SELECT AN ANSWER BEFORE CONTINUING.";return;}
  let value=choice,custom="";
