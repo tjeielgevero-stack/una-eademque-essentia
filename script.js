@@ -429,6 +429,34 @@ function profileAnswerText(value){
  }
  return String(value).trim();
 }
+function buildEmotionalBurdenNarrative(answer,aftermathAnswer){
+ if(!answer&&!aftermathAnswer)return "";
+ const raw=Array.isArray(answer?.value)?answer.value:answer?.value?[answer.value]:[];
+ const selected=raw.filter(value=>value&&value!=="Other / custom answer"&&value!=="No defining emotional hardship");
+ const custom=answer?.choice==="Other / custom answer"?String(answer.custom||"").trim():"";
+ const tierNames={1:"faint ache",2:"lingering sorrow",3:"deep anguish",4:"devastating hardship",5:"absolute misery"};
+ const entries=selected.map(value=>{
+  const match=String(value).match(/^\[(\d+)\s*·\s*([^\]]+)\]\s*(.*)$/);
+  return {level:match?Number(match[1]):0,label:match?match[3]:String(value)};
+ });
+ const list=values=>{
+  const items=[...new Set(values.map(value=>String(value).trim()).filter(Boolean))];
+  if(items.length<2)return items[0]||"";
+  return items.length===2?items.join(" and "):items.slice(0,-1).join(", ")+", and "+items.at(-1);
+ };
+ const sentences=[];
+ if(entries.length){
+  const levels=entries.map(entry=>entry.level).filter(level=>level>=1&&level<=5);
+  const lowest=levels.length?Math.min(...levels):0,highest=levels.length?Math.max(...levels):0;
+  const range=lowest&&highest?(lowest===highest?"The recorded experiences sit within the "+tierNames[highest]+" range.":"The recorded experiences span from "+tierNames[lowest]+" to "+tierNames[highest]+"."):"The character's recorded emotional history includes several personally significant hardships.";
+  sentences.push(range+" These include "+list(entries.map(entry=>entry.label))+". The experiences influence how the character approaches trust, belonging, responsibility, and the future, but they are not the entirety of who the character is.");
+ }
+ if(custom)sentences.push("An additional, personally defined hardship is recorded: "+custom.replace(/[.\s]+$/,"")+".");
+ const aftermath=String(aftermathAnswer?.value??aftermathAnswer?.custom??"").trim();
+ if(aftermath)sentences.push("Their own reflection on the aftermath adds: "+aftermath);
+ return sentences.join(" ");
+}
+
 function profileFieldsFromAnswers(a){
  const get=id=>{
   const item=a[id];
@@ -552,7 +580,8 @@ function completeGeneratedCharacter(name,source){
  if(![v.advanced_concept,v.advanced_motivation,v.advanced_conflict,v.advanced_code,v.advanced_relationships,v.advanced_arc,v.complex_15,v.complex_16,v.complex_17,v.complex_18,v.complex_19,v.complex_20,v.complex_51,v.complex_52,v.complex_59].some(value=>String(value||"").trim()))putGenerated(a,"generated_backstory",story);
  if(![v.likes_preferences,v.likes,v.complex_32,v.complex_33].some(value=>String(value||"").trim()))putGenerated(a,"generated_likes",generatedPick(["Quiet libraries, carefully prepared tea, old orchestral recordings, and people who keep their promises","Rain against windows, intricate craftsmanship, formal attire, and thoughtful conversation","Antique books, orderly rooms, subtle humor, and well-made objects","Late-night city lights, refined cuisine, handwritten notes, and dependable companions"]));
  if(![v.dislikes_preferences,v.dislikes,v.complex_37,v.complex_29].some(value=>String(value||"").trim()))putGenerated(a,"generated_dislikes",generatedPick(["Careless promises, needless cruelty, loud self-importance, and being treated as a possession","Wastefulness, public humiliation, broken agreements, and false authority","Intrusive questions, deliberate dishonesty, and avoidable collateral damage","Condescension, performative loyalty, and having choices made for them"]));
- putGenerated(a,"generated_overall","This variant is recorded as "+(v.fixer_grade?v.fixer_grade+" Fixer":rank)+(v.association_position?" and serves as "+v.association_position:"")+", with a primary affiliation to "+(organizations.join(" and ")||"independent work")+". Their history in "+originPlace+" and "+upbringingContext+" shaped the values they bring to that role. Their abilities and E.G.O. express the theme of "+egoTheme.toLowerCase()+", while their "+approach+" approach and morally complicated choices keep responsibility, ambition, and personal conviction in constant tension.");
+ const egoOverview=egoNearManifestation?"Their relationship with E.G.O. and Distortion remains unresolved; neither manifestation has occurred.":egoAbsent?"No personal E.G.O. or Distortion is currently recorded.":"Their recorded E.G.O. state and its symbolism form part of their wider identity.";
+  putGenerated(a,"generated_overall","This variant is recorded as "+(v.fixer_grade?v.fixer_grade+" Fixer":rank)+(v.association_position?" and serves as "+v.association_position:"")+", with a primary affiliation to "+(organizations.join(" and ")||"independent work")+". Their history in "+originPlace+" and "+upbringingContext+" shaped the values they bring to that role. "+egoOverview+" Their "+approach+" approach and morally complicated choices keep responsibility, ambition, and personal conviction in constant tension.");
  if(sephrus){
   putGenerated(a,"generated_title","The Same Essence");
   putGenerated(a,"generated_race",v.race||"Human");
@@ -718,13 +747,16 @@ function formatCharacterDossier(name,mode,answersSource){
  const sisypheRecord=get("sisyphe_experience");
  const sisypheNote=sisypheRecord&&!/^(?:no known connection|unknown \/ undisclosed)$/i.test(sisypheRecord)?"Sisyphe connection: "+sisypheRecord+".":"";
  const optionDetailNotes=Object.entries(a).filter(([id,item])=>id.startsWith("option_detail_")&&item&&String(item.value||"").trim()).map(([,item])=>(item.choice?item.choice+": ":"")+String(item.value).trim());
- const backstory=[backstoryBase,sisypheNote,optionDetailNotes.length?"Option-specific details: "+optionDetailNotes.join(" "):""].filter(Boolean).join(" ");
+ const emotionalBurdenNote=buildEmotionalBurdenNarrative(a.emotional_burdens,a.emotional_aftermath);
+  const backstory=[backstoryBase===notSet&&emotionalBurdenNote?"":backstoryBase,emotionalBurdenNote,sisypheNote,optionDetailNotes.length?"Option-specific details: "+optionDetailNotes.join(" "):""].filter(Boolean).join(" ");
  const naturalList=value=>{const parts=[...new Set(String(value||"").split(/[,;·]\s*/).map(x=>x.trim().replace(/^(?:and|&)\s+/i,"").replace(/[.\s]+$/,"")).filter(Boolean))];if(parts.length<2)return parts[0]||notSet;return parts.length===2?parts.join(" and "):parts.slice(0,-1).join(", ")+", and "+parts.at(-1);};
  const likesRaw=field("Likes")||labelled("Likes")||first("likes_preferences","likes","complex_32","complex_33","generated_likes");
  const dislikesRaw=field("Dislikes")||labelled("Dislikes")||first("dislikes_preferences","dislikes","complex_37","complex_29","generated_dislikes");
  const likes=likesRaw&&likesRaw.length>160?likesRaw:(likesRaw?"The character enjoys "+naturalList(likesRaw)+".":notSet);
  const dislikes=dislikesRaw&&dislikesRaw.length>160?dislikesRaw:(dislikesRaw?"The character dislikes "+naturalList(dislikesRaw)+".":notSet);
- const overall=field("Overall")||labelled("Overall")||first("complex_60","generated_overall")||[name||"Unnamed Variant",title!==notSet?"— "+title:"",occupation?"is a "+occupation:"",affiliation!==notSet?"affiliated with "+affiliation:"",grade!==notSet?"recorded as "+grade:""].filter(Boolean).join(" ")||notSet;
+ const overallBase=field("Overall")||labelled("Overall")||first("complex_60","generated_overall")||[name||"Unnamed Variant",title!==notSet?"— "+title:"",occupation?"is a "+occupation:"",affiliation!==notSet?"affiliated with "+affiliation:"",grade!==notSet?"recorded as "+grade:""].filter(Boolean).join(" ")||notSet;
+  const emotionalOverview=buildEmotionalBurdenNarrative(a.emotional_burdens,a.emotional_aftermath)?"Their recorded emotional history informs how they approach trust, responsibility, and connection without reducing their identity to suffering.":"";
+  const overall=[overallBase,emotionalOverview].filter(Boolean).join(" ");
  const sections=[
   ["Name",field("Name")||name||"Unnamed Variant"],["Title",title],["Race",race],
   ["Affiliation",affiliation],["Grade",grade],["Appearance",appearance],["Origin",origin],
@@ -979,6 +1011,17 @@ const PREFERENCE_QUESTIONS = [
  {id:"likes_preferences",category:"PERSONAL DETAILS / PREFERENCES",title:"Likes",noOptionFollowups:true,description:"What does this character enjoy, appreciate, or look forward to? Select as many as fit. Choose Other / custom answer to write your own instead.",multiple:true,maxSelections:12,options:["Quiet places and peaceful surroundings","Books, libraries, and written stories","Music, singing, and live performances","Tea, coffee, and carefully prepared drinks","Cooking, baking, and good food","Sweets, desserts, and pastries","Rainy weather and overcast skies","Clear skies and warm sunlight","Night walks and city lights","Art, drawing, and visual design","Writing, poetry, and journaling","Craftsmanship and handmade objects","Technology, machines, and intricate devices","Gardens, flowers, and nature","Animals and caring for pets","Puzzles, strategy, and problem-solving","History, archives, and old records","Fashion, clothing, and personal style","Collecting keepsakes and unusual objects","Thoughtful conversations and meaningful company","Time alone and personal space","Spending time with trusted friends","Travel and discovering unfamiliar places","Routines, organization, and familiar comforts","Dry humor and clever wordplay","Helping others in practical ways","Other / custom answer"]},
  {id:"dislikes_preferences",category:"PERSONAL DETAILS / PREFERENCES",title:"Dislikes",noOptionFollowups:true,description:"What does this character dislike, avoid, or find especially frustrating? Select as many as fit. Choose Other / custom answer to write your own instead.",multiple:true,maxSelections:12,options:["Dishonesty and deliberate deception","Broken promises and unreliable behavior","Cruelty and needless suffering","Bullying and intimidation","Arrogance and condescension","Manipulation and exploitation","Betrayal by someone they trust","Unfair treatment and double standards","Carelessness and avoidable mistakes","Wastefulness and needless excess","Loud noises and constant disruption","Crowded or overly busy places","Intrusive questions and unwanted attention","Being underestimated or dismissed","Being pressured into decisions","Disorganized or cluttered surroundings","Being kept waiting without explanation","People who refuse to listen","Performative kindness and insincere praise","Unwanted changes to familiar routines","Disrespect toward their work or interests","Other / custom answer"]}
 ];
+const EMOTIONAL_BURDEN_OPTIONS = ["No defining emotional hardship","[01 · FAINT ACHE] A small regret that returns at inconvenient moments","[01 · FAINT ACHE] A friendship that faded without a final conversation","[01 · FAINT ACHE] A future they once imagined but never pursued","[01 · FAINT ACHE] Feeling out of place among people they already know","[01 · FAINT ACHE] Worry that they disappointed someone important","[01 · FAINT ACHE] Missing a place or familiar routine that no longer exists","[01 · FAINT ACHE] A promise they could not keep, even though no one blamed them","[02 · LINGERING SORROW] A meaningful relationship ended without closure","[02 · LINGERING SORROW] Estrangement from someone they still hope to understand","[02 · LINGERING SORROW] Grief for someone who is no longer part of their life","[02 · LINGERING SORROW] A betrayal that made trust more difficult","[02 · LINGERING SORROW] Important words they needed to say but left unsaid","[02 · LINGERING SORROW] A persistent fear of disappointing the people who rely on them","[02 · LINGERING SORROW] A chance to make amends that quietly passed","[03 · DEEP ANGUISH] Repeated abandonment by people they depended on","[03 · DEEP ANGUISH] Guilt over a decision whose consequences reached other people","[03 · DEEP ANGUISH] Being valued only for their usefulness, status, or results","[03 · DEEP ANGUISH] Having to choose between two people or principles they cherished","[03 · DEEP ANGUISH] Losing a future they spent years preparing for","[03 · DEEP ANGUISH] Persistent loneliness even when surrounded by others","[03 · DEEP ANGUISH] Being unable to forgive themselves for a defining failure","[03 · DEEP ANGUISH] Losing a home or community that once gave them belonging","[04 · DEVASTATING] Nearly every trusted relationship fractured after one defining event","[04 · DEVASTATING] An institution they served abandoned them when they needed support","[04 · DEVASTATING] Their community was scattered, leaving no familiar place to return to","[04 · DEVASTATING] Someone they trusted used their vulnerability to control them","[04 · DEVASTATING] Being blamed for a loss they could not have prevented","[04 · DEVASTATING] An impossible choice left lasting damage whichever path they chose","[04 · DEVASTATING] A life-changing event made their former identity feel unreachable","[04 · DEVASTATING] A promise at the center of their life became impossible to fulfill","[05 · ABSOLUTE MISERY] Every attempt to repair their most important bond arrived too late","[05 · ABSOLUTE MISERY] The people, places, and purpose that made life familiar disappeared in succession","[05 · ABSOLUTE MISERY] The truth that could have changed everything emerged only after the final decision","[05 · ABSOLUTE MISERY] The people they sacrificed for no longer understand what they gave up","[05 · ABSOLUTE MISERY] Their defining sacrifice could not undo the harm it was meant to prevent","[05 · ABSOLUTE MISERY] Every future they fought to protect closed, leaving no clear way forward","[05 · ABSOLUTE MISERY] They carry responsibility for an institution's failure, though the choice was never theirs alone","[05 · ABSOLUTE MISERY] The last tangible connection to the person they used to be has vanished","[05 · ABSOLUTE MISERY] No one remains who can confirm the full truth of what happened","Other / custom answer"];
+const EMOTIONAL_BURDEN_QUESTION = {
+ id:"emotional_burdens",category:"EMOTIONAL HISTORY & ANGST",title:"Emotional Burdens & Anguish",
+ description:"Choose up to ten experiences that belong in this character's history. The scale runs from a faint ache to absolute misery. You may combine levels, choose none, or add a custom experience; greater suffering is never required for a compelling character.",
+ multiple:true,maxSelections:10,noneOption:"No defining emotional hardship",noOptionFollowups:true,options:EMOTIONAL_BURDEN_OPTIONS
+};
+const EMOTIONAL_AFTERMATH_QUESTION = {
+ id:"emotional_aftermath",category:"EMOTIONAL HISTORY & ANGST",title:"What Remains After the Hurt",
+ description:"Optional: describe how these experiences affect the character now. Consider what changed in their trust, habits, relationships, self-image, or hopes—and what still brings them comfort or helps them move forward. Their hardships do not need to define every part of them.",
+ freeText:true,optional:true,maxLength:4000,inputLabel:"EMOTIONAL AFTERMATH & PERSONAL RESPONSE"
+};
 const DOSSIER_QUESTIONS = [
  {id:"profile_details",category:"FINAL DOSSIER / OPTIONAL DETAILS",title:"Additional Profile Details",description:"Optional: add any details that the earlier questions did not cover. Use the exact labels below if you want them placed directly into the final structured dossier. Leave blank to skip.\\n\\nTitle: \\nRace: \\nAppearance: \\nAbility 1: \\nAbility 2: \\nAbility 3: \\nAbility 4: \\nUltimate Ability 1: \\nUltimate Ability 2: \\nPassive Ability: \\nPassive Ability 2: \\nPersonality: \\nBackstory: \\nLikes: \\nDislikes: \\nOrigin: \\nAffiliation: \\nGrade: \\nOverall:",freeText:true,optional:true,maxLength:6000,inputLabel:"OPTIONAL DOSSIER DETAILS"}
 ];
@@ -1036,7 +1079,9 @@ function activeQuestions(){
  if(creationMode==="laziness")return [...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS];
  const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;
  const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;
- const questions=[...IDENTITY_QUESTIONS,...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
+ const narrativeQuestions=[EMOTIONAL_BURDEN_QUESTION];
+  if(creationMode==="advanced"||creationMode==="complex")narrativeQuestions.push(EMOTIONAL_AFTERMATH_QUESTION);
+  const questions=[...IDENTITY_QUESTIONS,...base,...narrativeQuestions,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
  return creationMode==="simple"?questions:addOptionFollowups(questions);
 }
 function values(){const v={};for(const q of activeQuestions())if(answers[q.id])v[q.id]=answers[q.id].value;return v;}
@@ -1072,6 +1117,7 @@ const GENERATED_DOWNSTREAM={
  association:["generated_affiliation","generated_appearance","generated_backstory","generated_overall"],
  office:["generated_affiliation","generated_backstory","generated_overall"],workshop:["generated_affiliation","generated_appearance","generated_backstory","generated_overall"],
  wing_role:["generated_affiliation","generated_appearance","generated_backstory","generated_overall"],
+ emotional_burdens:["generated_overall"],emotional_aftermath:["generated_overall"],
  advanced_concept:["generated_backstory"],advanced_motivation:["generated_backstory"],advanced_conflict:["generated_backstory"],
  backstory:["generated_backstory"],complex_15:["generated_backstory"],complex_16:["generated_backstory"],complex_17:["generated_backstory"],complex_18:["generated_backstory"],complex_19:["generated_backstory"],complex_20:["generated_backstory"],complex_51:["generated_backstory"],complex_52:["generated_backstory"],complex_59:["generated_backstory"],
  likes:["generated_likes"],complex_32:["generated_likes"],complex_33:["generated_likes"],
@@ -1669,7 +1715,7 @@ function render(){
    if(fractureStatus)$("choice-list").append(fractureStatus);
    const custom=selected.includes("Other / custom answer");
    $("custom-wrap").classList.toggle("hidden",!custom);$("custom-answer").value=saved.custom||"";
-   $("custom-label").textContent="CUSTOM PERSONALITY";
+   $("custom-label").textContent=q.id==="personality"?"CUSTOM PERSONALITY":"CUSTOM "+q.title.toUpperCase();
    $("next-button").classList.remove("hidden");
     $("next-button").textContent=index===qs.length-1?"CONFIRM & COMPLETE":q.id==="personality"?"SAVE PERSONALITY & CONTINUE":q.id.includes("status_infliction")?"SAVE ABILITIES & STATUS":"SAVE SELECTIONS & CONTINUE";
    return;
@@ -1726,7 +1772,7 @@ function submit(){
   if(!Object.values(loadout).some(Boolean)){$("validation-message").textContent="ADD AT LEAST ONE SYNERGY, SUIT, E.G.O WEAPON VALUE, OR GIFT.";return;}
   setAnswer(q,"Custom E.G.O. loadout",loadout,"");advance();return;
  }
- if(q.multiple){const selected=Array.isArray(answers[q.id]?.value)?answers[q.id].value:[];if(!selected.length){$("validation-message").textContent=q.id==="personality"?"SELECT AT LEAST ONE PERSONALITY TRAIT.":"SELECT AT LEAST ONE STATUS EFFECT.";return;}if(selected.includes("Other / custom answer")){const custom=$("custom-answer").value.trim();if(!custom){$("validation-message").textContent="PLEASE ENTER YOUR CUSTOM ANSWER.";return;}setAnswer(q,"Other / custom answer",["Other / custom answer"],custom);}else setAnswer(q,"Selected options",selected,"");advance();return;}
+ if(q.multiple){const selected=Array.isArray(answers[q.id]?.value)?answers[q.id].value:[];if(!selected.length){$("validation-message").textContent=q.id==="personality"?"SELECT AT LEAST ONE PERSONALITY TRAIT.":q.id.includes("status_infliction")?"SELECT AT LEAST ONE STATUS EFFECT.":"SELECT AT LEAST ONE OPTION.";return;}if(selected.includes("Other / custom answer")){const custom=$("custom-answer").value.trim();if(!custom){$("validation-message").textContent="PLEASE ENTER YOUR CUSTOM ANSWER.";return;}setAnswer(q,"Other / custom answer",["Other / custom answer"],custom);}else setAnswer(q,"Selected options",selected,"");advance();return;}
  const choice=[...$("choice-list").children].find(b=>b.dataset.selected==="true")?.lastElementChild.textContent;
  if(!choice){$("validation-message").textContent="PLEASE SELECT AN ANSWER BEFORE CONTINUING.";return;}
  let value=choice,custom="";
