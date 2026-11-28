@@ -546,6 +546,50 @@ function personalizeDossierText(value,characterName){
   .replace(/\b(?:(?:this|the)\s+)?(?:character\s*(?:or|\/)\s*variant|variant\s*(?:or|\/)\s*character)\b/gi,name)
   .replace(/\b(?:this|the)\s+(character|variant)(['’]s)?\b/gi,(_,noun,possessive)=>name+(possessive?"'s":""));
 }
+
+function characterPronounSet(answers){
+ const gender=String(answers?.gender?.value??answers?.gender?.choice??"").trim().toLowerCase();
+ const answer=answers?.pronouns||{};
+ const raw=String(answer.choice==="Other / custom answer"?(answer.custom||""):(answer.value??answer.choice??"")).trim();
+ const presets={
+  "he/him":["he","him","his","himself"],
+  "she/her":["she","her","her","herself"],
+  "they/them":["they","them","their","themselves"],
+  "it/its":["it","it","its","itself"]
+ };
+ if(/^use character'?s name$/i.test(raw))return {nameOnly:true};
+ if(presets[raw.toLowerCase()])return {forms:presets[raw.toLowerCase()]};
+ if(raw){
+  const forms=raw.split("/").map(part=>part.trim()).filter(Boolean);
+  if(forms.length>=4)return {forms:forms.slice(0,4)};
+ }
+ if(gender==="man"||gender==="male")return {forms:presets["he/him"]};
+ if(gender==="woman"||gender==="female")return {forms:presets["she/her"]};
+ return {forms:presets["they/them"]};
+}
+function applyCharacterPronouns(value,answers,characterName){
+ let text=String(value??"");
+ const set=characterPronounSet(answers),name=String(characterName||"the character").trim()||"the character";
+ if(set.nameOnly){
+  const phrases=[[/\bthey are\b/gi,name+" is"],[/\bthey were\b/gi,name+" was"],[/\bthey have\b/gi,name+" has"],[/\bthey do not\b/gi,name+" does not"],[/\bthey don't\b/gi,name+" doesn't"],[/\bthey do\b/gi,name+" does"],[/\bthey're\b/gi,name+" is"],[/\bthey've\b/gi,name+" has"],[/\bthey'll\b/gi,name+" will"],[/\bthey'd\b/gi,name+" would"]];
+  phrases.forEach(([pattern,replacement])=>{text=text.replace(pattern,replacement);});
+  return text.replace(/\bthemselves\b|\bthemself\b/gi,name).replace(/\btheirs\b|\btheir\b/gi,name+"'s").replace(/\bthem\b/gi,name).replace(/\bthey\b/gi,name);
+ }
+ const [subject,object,possessive,reflexive]=set.forms;
+ if(subject.toLowerCase()!=="they"){
+  const subjectVerb=[["are","is"],["were","was"],["have","has"],["do not","does not"],["don't","doesn't"],["do","does"],["carry","carries"],["prefer","prefers"],["remain","remains"],["assess","assesses"],["approach","approaches"],["express","expresses"],["value","values"],["respond","responds"],["choose","chooses"],["tend","tends"],["keep","keeps"],["make","makes"],["take","takes"],["work","works"],["maintain","maintains"],["use","uses"],["become","becomes"]];
+  subjectVerb.forEach(([verb,replacement])=>{
+   const pattern=new RegExp("\\bthey "+verb.replace(/ /g,"\\s+")+"\\b","gi");
+   text=text.replace(pattern,match=>(match[0]===match[0].toUpperCase()?subject.charAt(0).toUpperCase()+subject.slice(1):subject)+" "+replacement);
+  });
+  const contractions=[["they're",subject+" is"],["they've",subject+" has"],["they'll",subject+" will"],["they'd",subject+" would"]];
+  contractions.forEach(([pattern,replacement])=>{text=text.replace(new RegExp("\\b"+pattern+"\\b","gi"),match=>match[0]===match[0].toUpperCase()?replacement.charAt(0).toUpperCase()+replacement.slice(1):replacement);});
+ }
+ const replacements=[[/\bthemselves\b|\bthemself\b/gi,reflexive],[/\btheirs\b/gi,possessive],[/\btheir\b/gi,possessive],[/\bthem\b/gi,object],[/\bthey\b/gi,subject]];
+ replacements.forEach(([pattern,replacement])=>{text=text.replace(pattern,match=>match[0]===match[0].toUpperCase()?replacement.charAt(0).toUpperCase()+replacement.slice(1):replacement);});
+ return text;
+}
+
 function limitDossierOutput(sections,maxCharacters=9000){
  const weights={
   "Name":.3,"Title":.8,"Race":.6,"Affiliation":1.1,"Grade":.9,
@@ -660,7 +704,7 @@ function formatCharacterDossier(name,mode,answersSource){
   ...(isSephrusAztiluth?[["Passive Ability 2",passive2]]:[]),
   ["Personality",personality],["Backstory",backstory],["Likes",likes],["Dislikes",dislikes],["Overall",overall]
  ];
- const personalizedSections=sections.map(([label,value])=>[label,personalizeDossierText(value,displayName)]);
+ const personalizedSections=sections.map(([label,value])=>[label,applyCharacterPronouns(personalizeDossierText(value,displayName),a,displayName)]);
  return limitDossierOutput(personalizedSections.map(([label,value])=>label+": "+value),9000);
 }
 function renderOcHistory(){
@@ -895,6 +939,11 @@ COMPLEX_QUESTIONS.push(
  {id:"complex_passive_activation",category:"COMBAT PROFILE / PASSIVES",title:"When Does This Passive Activate?",description:"Choose whether the passive is permanently active or activates after a specific battle event.",options:["Always active","At the start of battle","At the start of this character's turn","After taking damage","When below 50% HP","When an ally is knocked out","When E.G.O. manifests","Other / custom answer"]}
 );
 
+const IDENTITY_QUESTIONS = [
+ {id:"gender",category:"CHARACTER IDENTITY",title:"Gender",noOptionFollowups:true,description:"How does this character identify? This is recorded separately from pronouns.",options:["Man","Woman","Non-binary","Agender","Genderfluid","Other / custom answer","Prefer not to say"]},
+ {id:"pronouns",category:"CHARACTER IDENTITY",title:"Pronouns",noOptionFollowups:true,description:"Which pronouns should the dossier use when referring to this character? Choose Other / custom answer to enter four forms separated by slashes: subject/object/possessive/reflexive (for example, xe/xem/xyr/xemself).",options:["He/Him","She/Her","They/Them","It/Its","Use character's name","Other / custom answer"]}
+];
+
 const LAZINESS_QUESTIONS=[{id:"laziness_profile",category:"COMPLETE CHARACTER DOSSIER",title:"Write Your Entire OC",description:"One page. One question. Write or paste your complete OC profile here. Recognized section labels will be arranged into the standard dossier format.",freeText:true,maxLength:20000,inputLabel:"YOUR COMPLETE OC PROFILE"}];
 const PREFERENCE_QUESTIONS = [
  {id:"likes_preferences",category:"PERSONAL DETAILS / PREFERENCES",title:"Likes",noOptionFollowups:true,description:"What does this character enjoy, appreciate, or look forward to? Select as many as fit. Choose Other / custom answer to write your own instead.",multiple:true,maxSelections:12,options:["Quiet places and peaceful surroundings","Books, libraries, and written stories","Music, singing, and live performances","Tea, coffee, and carefully prepared drinks","Cooking, baking, and good food","Sweets, desserts, and pastries","Rainy weather and overcast skies","Clear skies and warm sunlight","Night walks and city lights","Art, drawing, and visual design","Writing, poetry, and journaling","Craftsmanship and handmade objects","Technology, machines, and intricate devices","Gardens, flowers, and nature","Animals and caring for pets","Puzzles, strategy, and problem-solving","History, archives, and old records","Fashion, clothing, and personal style","Collecting keepsakes and unusual objects","Thoughtful conversations and meaningful company","Time alone and personal space","Spending time with trusted friends","Travel and discovering unfamiliar places","Routines, organization, and familiar comforts","Dry humor and clever wordplay","Helping others in practical ways","Other / custom answer"]},
@@ -954,10 +1003,10 @@ function addOptionFollowups(questions){
  return expanded;
 }
 function activeQuestions(){
- if(creationMode==="laziness")return LAZINESS_QUESTIONS;
+ if(creationMode==="laziness")return [...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS];
  const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;
  const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;
- const questions=[...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
+ const questions=[...IDENTITY_QUESTIONS,...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
  return creationMode==="simple"?questions:addOptionFollowups(questions);
 }
 function values(){const v={};for(const q of activeQuestions())if(answers[q.id])v[q.id]=answers[q.id].value;return v;}
