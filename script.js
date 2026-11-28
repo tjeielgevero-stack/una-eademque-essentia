@@ -545,7 +545,7 @@ function completeGeneratedCharacter(name,source){
 
 function formatWeaponLoadout(value){
  if(!value||typeof value!=="object")return "Not specified.";
- return [value.style,value.weapon,value.ammoType&&"Profile: "+value.ammoType,value.ammo&&"Ammo: "+value.ammo,value.custom].filter(Boolean).join(" · ")||"Not specified.";
+ return [value.style,value.weapon,value.variant&&"Variant: "+value.variant,value.ammoType&&"Profile: "+value.ammoType,value.ammo&&"Ammo: "+value.ammo,value.custom].filter(Boolean).join(" · ")||"Not specified.";
 }
 function personalizeDossierText(value,characterName){
  const text=String(value??""),name=String(characterName??"").trim();
@@ -1275,8 +1275,23 @@ const WEAPON_CATALOGUE={
  "Ranged":["Longbow","Shortbow","Recurve Bow","Composite Bow (fictional setting)","Crossbow","Hand Crossbow","Sidearm","Revolver-style Sidearm","Longarm","Scatter-type Firearm","Rapid-fire Firearm","Precision Firearm","Energy Firearm","Arcane Firearm","Handheld Energy Projector","Fictional Payload Launcher"],
  "Unarmed":["Fists","Boxing-inspired Style","Wrestling-inspired Style","Kick-focused Style","Grappling Style","Open-hand Style","Footwork-focused Style","Improvised Unarmed Style"],
  "Hybrid / Transforming":["Blade + Firearm (transforming fantasy weapon)","Sword + Sidearm (fictional hybrid)","Greatsword + Energy Projector","Dagger + Arcane Focus","Bayonet-form Transforming Blade","Scythe + Spear","Halberd + Staff","Whip + Sword","Segmented Chain-Blade + Focus","Shield + Energy Cannon","Shield + Blade","Gauntlet + Blade","Gauntlet + Focus","Bow + Sword","Crossbow + Staff (fictional hybrid)","Guitar + Resonance Blade","Musical Instrument + Weapon (fantasy hybrid)","Grimoire + Staff","Book + Blade","Umbrella + Rapier","Cane + Hidden Fantasy Blade","Twin-form Weapon","Modular Staff","Split-form Polearm","Blade-and-Focus Pair","Collapsible Fantasy Weapon","Weapon-and-Shield Pair","Modular Multi-form Weapon","Custom Hybrid / Transforming Weapon"],
- "Focus / Conduit":["Arcane Focus","Catalyst","Talisman Set","Grimoire","Resonance Bell","Ritual Instrument","Mechanical Conduit","E.G.O.-independent Device"]
+ "Focus / Conduit":["Arcane Focus","Catalyst","Talisman Set","Grimoire","Resonance Bell","Ritual Instrument","Mechanical Conduit","E.G.O.-independent Device","The Mirror-Script Codex","The Paradox Loom","The Echo Prism","The Mnemonic Halo","The Starless Bell","The Astral Orrery","The Lacuna Crown","The Dreamweaver Spindle","The Nullglass Mandala","The Choir Reliquary","The Afterimage Lantern","The Unwritten Atlas"]
 };
+const WEAPON_VARIANT_CATALOGUE={
+ "The Mirror-Script Codex":[{name:"Palimpsest Edition",detail:"Ivory leaves overlap like reflections, with pale script appearing and vanishing between their layers."},{name:"Ash Index",detail:"A charcoal-black cover edged in silver, surrounded by drifting flecks resembling unreadable annotations."},{name:"Unwritten Folio",detail:"A blank, translucent volume whose empty pages cast shadows like words never written."},{name:"Mirrored Errata",detail:"Two mirrored covers frame a shifting spine of tiny glass-like page fragments."} ],
+ "The Paradox Loom":[{name:"Hourglass Weave",detail:"A suspended lattice of gold and dusk-colored threads surrounds a tiny inverted hourglass."},{name:"Yesterday's Seam",detail:"Soft bronze filaments fold back toward an earlier version of their own pattern."},{name:"Unspooled Second",detail:"A ring of luminous thread hangs in a loose spiral, its end fading before it can be found."},{name:"The Closed Loop",detail:"A seamless silver knot forms a repeating geometric silhouette with no visible beginning."} ],
+ "The Echo Prism":[{name:"Silent Spectrum",detail:"A clear prism holds muted color bands that remain visible without casting a reflection."},{name:"Choirglass",detail:"Nested translucent facets resemble a chorus frozen in a single crystalline note."},{name:"Shattered Aurora",detail:"A halo of separate prismatic slivers gathers around a dim, shifting center."},{name:"Dusk Refraction",detail:"Smoky violet surfaces split the surrounding light into soft, asymmetrical ribbons."} ],
+ "The Mnemonic Halo":[{name:"Archive Orbit",detail:"Small ivory panels circle a thin ring, each marked by a faint half-remembered symbol."},{name:"Forgotten Constellation",detail:"Uneven points of pale light trace a constellation whose shape changes when viewed directly."},{name:"Gilded Recollection",detail:"A delicate gold circlet carries suspended fragments resembling pieces of an old portrait."},{name:"Pale Afterimage",detail:"Three incomplete rings overlap behind a soft white glow, leaving a lingering outline."} ],
+ "The Starless Bell":[{name:"Nocturne",detail:"A dark, seamless bell-shape is surrounded by a thin rim of starlike silver dust."},{name:"Hollow Chime",detail:"An open shell of smoky glass contains a small suspended sphere with no visible support."},{name:"Eclipse Clapper",detail:"A black sun motif rests inside a crescent frame of matte obsidian-like material."},{name:"The Unheard Hour",detail:"A narrow silhouette of midnight-blue glass bears markings like a clock without hands."} ],
+ "The Astral Orrery":[{name:"Twelvefold Orbit",detail:"Nested celestial rings hold tiny lights in an intricate, balanced arrangement."},{name:"Wandering Meridian",detail:"A single luminous arc crosses a floating globe of cloudy glass at an impossible angle."},{name:"Broken Zodiac",detail:"Detached star-map fragments orbit a small dark center without touching one another."},{name:"Celestial Null",detail:"A blank sphere is encircled by faint silver lines that disappear at their own intersections."} ],
+ "The Lacuna Crown":[{name:"Crown of Missing Names",detail:"An open circlet of pale metal leaves deliberate gaps where its ornamentation should continue."},{name:"Gap-Circlet",detail:"Three separated arcs hover in a crown-like outline, each ending in a soft point of light."},{name:"Vacant Diadem",detail:"A simple empty ring of pearl-colored glass frames a small absence at its center."},{name:"Unclaimed Halo",detail:"A broken oval of dark crystal floats above a faint ring of silver dust."} ],
+ "The Dreamweaver Spindle":[{name:"Somnolent Thread",detail:"A narrow spindle is wrapped in translucent ribbons drifting like a half-remembered dream."},{name:"Sleepless Bobbin",detail:"A pale ceramic core carries an endless-looking spiral of midnight-blue filament."},{name:"Lucid Filament",detail:"Fine luminous strands form a floating lattice with a calm, glasslike sheen."},{name:"Dreamfall Knot",detail:"A small knot of opalescent thread hangs inside a loose halo of fading color."} ],
+ "The Nullglass Mandala":[{name:"Obsidian Bloom",detail:"Concentric dark-glass petals form a flower-like pattern around a clear center."},{name:"Hollow Geometry",detail:"Thin geometric outlines intersect around an empty, shadowed center."},{name:"Stillwater Diagram",detail:"Ripple-shaped rings of smoked crystal overlap without disturbing their mirrored surfaces."},{name:"Inverted Petal",detail:"A pale central shard is surrounded by dark petals pointing inward."} ],
+ "The Choir Reliquary":[{name:"Vesper Choir",detail:"A small vessel of pearl glass contains several floating points of warm, candlelike light."},{name:"Mute Reliquary",detail:"A sealed, colorless shell holds a silent arrangement of silver filaments."},{name:"Sevenfold Hymn",detail:"Seven delicate rings rise at different heights around a softly glowing center."},{name:"Last Canticle",detail:"A narrow reliquary of dusk-colored crystal carries a single fading line of gold."} ],
+ "The Afterimage Lantern":[{name:"Drowned Beacon",detail:"A blue-black glass vessel surrounds a dim light that appears deeper than its shell."},{name:"Twilight Wick",detail:"A floating ember rests inside a transparent cage of violet and ash-gray planes."},{name:"Ghostlight Vessel",detail:"A pale, translucent lantern leaves two faint silhouettes trailing behind it."},{name:"Dawnless Lamp",detail:"A dark oval frame holds a soft silver glow with no visible source."} ],
+ "The Unwritten Atlas":[{name:"Map of Elsewhere",detail:"Folded translucent panels form a map whose borders end before the page edge."},{name:"Blank Meridian",detail:"A pale globe is crossed by a fine line that curves away from every pole."},{name:"Cartography of Ash",detail:"Charcoal-colored pages carry faint silver contours like a map of a forgotten place."},{name:"The Unopened Page",detail:"A closed, weightless folio shows a landscape only when seen in peripheral vision."} ]
+};
+
 const BOW_AMMO=["Plain Arrow (fictional profile)","Ember Arrow","Frost Arrow","Thunder Arrow","Gale Arrow","Binding Arrow","Resonance Arrow","Light Arrow","Echo Arrow","Dream Arrow","Signal Arrow","Status-inflicting Arrow","Custom Fictional Arrow"];
 const GUN_AMMO={
  "compact":["Compact Impact Charge","Compact Ember Charge","Compact Frost Charge","Compact Shock Charge","Compact Resonance Charge","Compact Binding Charge","Compact Status Charge","Compact Signal Charge","Custom Fictional Charge"],
@@ -1289,7 +1304,7 @@ const GUN_AMMO={
 };
 function readWeaponDraft(){
  const val=id=>document.getElementById("weapon-"+id)?.value||"";
- return {style:val("style"),weapon:val("type"),ammoType:val("ammo-type"),ammo:val("ammo"),custom:val("custom")};
+ return {style:val("style"),weapon:val("type"),variant:val("variant"),ammoType:val("ammo-type"),ammo:val("ammo"),custom:val("custom")};
 }
 function renderWeaponCustomizer(saved){
  const initial=saved.value&&typeof saved.value==="object"?saved.value:{};
@@ -1339,6 +1354,34 @@ function renderWeaponCustomizer(saved){
  style.addEventListener("change",()=>{initial.weapon="";initial.ammo="";initial.ammoType="";updateType();});
  type.addEventListener("change",()=>{initial.ammo="";initial.ammoType="";updateAmmo();});
  updateType();panel.append(fields);
+  const variantDrawer=document.createElement("aside");variantDrawer.className="weapon-variant-panel";variantDrawer.hidden=true;
+  const variantHeading=document.createElement("div");variantHeading.className="weapon-variant-heading";
+  const variantCopy=document.createElement("div"),variantEyebrow=document.createElement("span"),variantTitle=document.createElement("strong"),variantCount=document.createElement("small");
+  variantEyebrow.textContent="SUB-CATALOGUE / DESIGN VARIANTS";variantTitle.textContent="SELECT AN IMPLEMENT";variantCount.className="weapon-variant-count";variantCopy.append(variantEyebrow,variantTitle);variantHeading.append(variantCopy,variantCount);
+  const variantSearch=document.createElement("input");variantSearch.type="search";variantSearch.className="weapon-variant-search";variantSearch.maxLength=80;variantSearch.placeholder="Search this variant catalogue…";variantSearch.setAttribute("aria-label","Search fictional implement variants");
+  const variantMeta=document.createElement("p");variantMeta.className="weapon-variant-meta";
+  const variantList=document.createElement("div");variantList.className="weapon-variant-list";variantList.setAttribute("aria-live","polite");
+  const variantInput=document.createElement("input");variantInput.type="hidden";variantInput.id="weapon-variant";variantInput.value=initial.variant||"";
+  const variantNote=document.createElement("p");variantNote.className="weapon-variant-note";variantNote.textContent="These variants are visual and symbolic interpretations of impossible fantasy constructs.";
+  variantDrawer.append(variantHeading,variantSearch,variantMeta,variantList,variantInput,variantNote);
+  function drawWeaponVariants(){
+   const variants=WEAPON_VARIANT_CATALOGUE[type.value]||[],eligible=variants.length>0;
+   variantDrawer.hidden=!eligible;panel.classList.toggle("has-variants",eligible);
+   if(!eligible){variantInput.value="";initial.variant="";return;}
+   variantTitle.textContent=type.value+" / VARIANTS";variantCount.textContent=variants.length+" DESIGNS";
+   if(variantInput.value&&!variants.some(item=>item.name===variantInput.value)){variantInput.value="";initial.variant="";}
+   const term=variantSearch.value.trim().toLowerCase(),shown=variants.filter(item=>(item.name+" "+item.detail).toLowerCase().includes(term));
+   variantMeta.textContent="SHOWING "+shown.length+" / "+variants.length+" VISUAL VARIANTS";variantList.innerHTML="";
+   shown.forEach(item=>{
+    const selected=variantInput.value===item.name,button=document.createElement("button");button.type="button";button.className="weapon-variant-card"+(selected?" selected":"");button.setAttribute("aria-pressed",String(selected));
+    const name=document.createElement("strong"),detail=document.createElement("span");name.textContent=item.name;detail.textContent=item.detail;button.append(name,detail);
+    button.addEventListener("click",()=>{variantInput.value=item.name;initial.variant=item.name;drawWeaponVariants();});variantList.append(button);
+   });
+   if(!shown.length){const empty=document.createElement("p");empty.className="weapon-variant-empty";empty.textContent="NO MATCHING VARIANTS. TRY A DIFFERENT SEARCH.";variantList.append(empty);}
+  }
+  variantSearch.addEventListener("input",drawWeaponVariants);
+  type.addEventListener("change",drawWeaponVariants);style.addEventListener("change",drawWeaponVariants);
+  panel.append(variantDrawer);drawWeaponVariants();
  const hint=document.createElement("p");hint.className="weapon-loadout-hint";hint.textContent="Melee includes close-range weapon families and fists. Ranged includes bows and fictional firearm archetypes; ammunition choices are invented for this setting and only describe the character's loadout.";
  panel.append(hint);$("choice-list").append(panel);
  $("next-button").classList.remove("hidden");$("next-button").innerHTML="SAVE WEAPON LOADOUT <span>→</span>";$("custom-wrap").classList.add("hidden");
