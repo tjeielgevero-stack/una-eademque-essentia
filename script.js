@@ -955,7 +955,7 @@ window.ueeRefreshOcArchive=renderOcHistory;
 })();
 
 function saveCurrentOc(profileSummaryOverride,aiGenerated=false){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:typeof profileSummaryOverride==="string"&&profileSummaryOverride.trim()?profileSummaryOverride:formatCharacterDossier(characterName,creationMode,copied),aiGenerated:Boolean(aiGenerated),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;writeOcArchive(rows);renderOcHistory();}
-function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
+function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;latestDossierText="";resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
 // Expanded Simple Creation choices. These additions are intentionally broad, optional,
 // and kept separate from Advanced / Complex mode so existing saved answers remain compatible.
 const SIMPLE_OPTION_EXPANSIONS = {
@@ -1990,6 +1990,7 @@ function storeAiDossierAnswers(dossier){
 }
 
 let dossierGenerationInProgress=false;
+let latestDossierText="";
 
 async function finish(){
  if(dossierGenerationInProgress)return;
@@ -2028,6 +2029,7 @@ async function finish(){
   else if(/too many dossier requests/i.test(reason))statusMessage="AI REQUEST LIMIT REACHED · BUILT-IN FALLBACK USED";
   else statusMessage="AI GENERATION UNAVAILABLE · BUILT-IN FALLBACK USED";
  }
+ latestDossierText=profile;
  saveCurrentOc(profile,aiGenerated);
  $("summary-list").replaceChildren();
  const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
@@ -2098,8 +2100,8 @@ function randomizeAll(mode=creationMode){
  }
  pruneHiddenAnswers();finish();
 }
-function summary(){return formatCharacterDossier(characterName,creationMode,answers);}
-$("begin-button").onclick=()=>{resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
+function summary(){return latestDossierText||formatCharacterDossier(characterName,creationMode,answers);}
+$("begin-button").onclick=()=>{latestDossierText="";resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
 $("name-back").onclick=()=>screen("mode");
 $("name-continue").onclick=()=>{
  const entered=$("character-name").value.trim();
@@ -2146,7 +2148,7 @@ $("home-button").onclick=()=>screen("home");
 $("back-button").onclick=()=>{if(index>0){index--;render();}else{screen("mode");}};
 $("next-button").onclick=submit;
 $("edit-button").onclick=()=>{index=0;render();screen("picker");};
-$("restart-button").onclick=()=>{answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
+$("restart-button").onclick=()=>{latestDossierText="";answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
 $("copy-button").onclick=async()=>{try{await navigator.clipboard.writeText(summary());$("copy-status").textContent="SUMMARY COPIED TO CLIPBOARD.";}catch{$("copy-status").textContent="CLIPBOARD UNAVAILABLE. PLEASE COPY MANUALLY.";}}
 
 // MIRROR ARENA: a lightweight fictional OC matchup simulator.
