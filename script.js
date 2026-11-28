@@ -1802,7 +1802,7 @@ function render(){
  $("custom-wrap").classList.toggle("hidden",saved.choice!=="Other / custom answer");$("custom-answer").value=saved.custom||"";$("custom-label").textContent=`CUSTOM ${q.title.toUpperCase()}`;
 }
 function buildAiDossierAnswerContext(){
- const definitions=[...QUESTIONS,...COMBAT_PROFILE_QUESTIONS,...ADVANCED_QUESTIONS,...COMPLEX_QUESTIONS,...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS,...PREFERENCE_QUESTIONS,...DOSSIER_QUESTIONS,EMOTIONAL_AFTERMATH_QUESTION].filter(Boolean);
+ const definitions=[...QUESTIONS,...COMBAT_PROFILE_QUESTIONS,...ADVANCED_QUESTIONS,...COMPLEX_QUESTIONS,...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS,...PREFERENCE_QUESTIONS,...DOSSIER_QUESTIONS,EMOTIONAL_BURDEN_QUESTION,EMOTIONAL_AFTERMATH_QUESTION].filter(Boolean);
  const byId=new Map(definitions.filter(question=>question&&question.id).map(question=>[question.id,question]));
  const rows=[];
  let total=0;
@@ -1827,6 +1827,30 @@ function getAiReservedNames(){
  const names=[...collectSavedGeneratedNames("title"),...collectSavedGeneratedNames("ability")];
  return [...new Set(names)].slice(-90);
 }
+function getAiExistingNames(){
+ const ids=["generated_title","generated_ability_1","generated_ability_2","generated_ability_3","generated_ability_4","generated_ultimate_1","generated_ultimate_2","generated_passive"];
+ return ids.map(id=>generatedNameFromAnswer(answers[id])).filter(Boolean);
+}
+function getUserDossierField(label){
+ const labels=["Name","Title","Race","Affiliation","Grade","Appearance","Origin","E.G.O","E.G.O Type","Ability 1","Ability 2","Ability 3","Ability 4","Ultimate Ability 1","Ultimate Ability 2","Passive Ability 2","Passive Ability","Personality","Backstory","Likes","Dislikes","Overall"];
+ for(const id of ["laziness_profile","profile_details","dossier_details","advanced_abilities","complex_abilities"]){
+  const item=answers[id],raw=String(item?.value??item?.custom??"");
+  if(!raw.trim())continue;
+  const lines=raw.split(/\r?\n/);
+  const index=lines.findIndex(line=>line.trim().toLowerCase().startsWith(label.toLowerCase()+":"));
+  if(index<0)continue;
+  const body=[lines[index].trim().slice(label.length+1).trim()];
+  for(let i=index+1;i<lines.length;i++){
+   const current=lines[i].trim();
+   if(labels.some(name=>current.toLowerCase().startsWith(name.toLowerCase()+":")))break;
+   body.push(current);
+  }
+  const value=body.join(" ").trim();
+  if(value)return value;
+ }
+ return "";
+}
+
 
 async function requestAiDossier(reservedNames){
  const controller=new AbortController();
@@ -1839,7 +1863,8 @@ async function requestAiDossier(reservedNames){
     name:characterName,
     mode:creationMode,
     answers:buildAiDossierAnswerContext(),
-    reservedNames
+    reservedNames,
+    existingNames:getAiExistingNames()
    }),
    signal:controller.signal,
    cache:"no-store"
@@ -1900,8 +1925,8 @@ function makeAiDossierText(dossier,fallback){
  const fallbackSections=aiDossierFallbackSections(fallback);
  const get=(key,value)=>String(value||fallbackSections[key]||"Not specified.").trim();
  const isSephrus=isSephrusAztiluthName(characterName);
- const explicitTitle=answerValueText("title","epithet","color_title");
- const explicitRace=answerValueText("race","species","complex_race");
+ const explicitTitle=getUserDossierField("Title")||answerValueText("title","epithet","color_title");
+ const explicitRace=getUserDossierField("Race")||answerValueText("race","species","complex_race");
  const abilities=Array.isArray(dossier.abilities)?dossier.abilities:[];
  const ultimates=Array.isArray(dossier.ultimates)?dossier.ultimates:[];
  const namedEntry=(entry,label)=>entry&&entry.name&&entry.description?entry.name+" — "+entry.description:get(label,"");
