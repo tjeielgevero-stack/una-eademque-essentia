@@ -393,6 +393,9 @@ const COMPLEX_QUESTIONS = [{"id":"complex_01","category":"IDENTITY & SELF-REFERE
 
 let index=0,answers={},characterName="",creationMode="simple",editingOcId=null;
 let sephrusBrokenClickCount=0,sephrusEscapeRunning=false;
+const SEPHRUS_CANONICAL_APPEARANCE="Tall, approximately 190.5 cm, with a lean peak-human physique and pale complexion. Messy, layered black hair frames sharp, delicate features; flawless skin, slightly pointed canines, and half-lidded eyes complete his distinctive appearance. He wears a white collared shirt beneath an unbuttoned black trench coat and slim black trousers, carrying himself with an apathetic, unhurried expression. His appearance does not change to match his affiliations; no alternate uniform, physical redesign, or augmentations are introduced.";
+const SEPHRUS_CANONICAL_PERSONALITY="Aloof, composed, observant, analytical, pragmatic, and calculating. Sephrus rarely volunteers his thoughts, preferring to watch and understand a situation before deciding whether it deserves his attention. He is reserved and solitary, appreciates originality and the act of creating things, and does not divide the world neatly into heroes and villains. He is morally gray rather than inherently good or evil; his fundamental mindset, identity, and personality remain consistent across every Mirror World.";
+function isSephrusAztiluthName(name){return String(name??"").trim().toLowerCase().replace(/\s+/g," ")==="sephrus aztiluth";}
 const OC_STORAGE_KEY="uee_oc_archive_v1";
 function readOcArchive(){try{const x=JSON.parse(localStorage.getItem(OC_STORAGE_KEY)||"[]");return Array.isArray(x)?x:[];}catch{return [];}}
 function writeOcArchive(x){try{localStorage.setItem(OC_STORAGE_KEY,JSON.stringify(x));}catch{}}
@@ -462,9 +465,9 @@ function completeGeneratedCharacter(name,source){
  const affiliationParts=[v.association,v.association_branch,v.association_section,v.syndicate,v.office,v.workshop,v.wing_role,v.head_role,v.complex_head_role,v.occupation].filter(x=>x&&x!=="Not affiliated with the Head");
  const affiliation=affiliationParts.join(" / ")||"an independent existence";
  const rank=[v.fixer_grade,v.association_position,v.finger_rank,v.syndicate_hierarchy,v.head_role,v.complex_head_role].filter(Boolean).join(" · ")||"Unclassified";
- const sephrus=String(name||"").trim().toLowerCase()==="sephrus aztiluth";
- const canonicalAppearance="Tall, approximately 190.5 cm, with a lean peak-human physique and pale complexion. Messy, layered black hair frames sharp, delicate features; flawless skin, slightly pointed canines, and half-lidded eyes complete his distinctive appearance. He wears a white collared shirt beneath an unbuttoned black trench coat and slim black trousers, carrying himself with an apathetic, unhurried expression. His appearance does not change to match his affiliations; no alternate uniform, physical redesign, or augmentations are introduced.";
- const canonicalPersonality="Aloof, composed, observant, analytical, pragmatic, and calculating. Sephrus rarely volunteers his thoughts, preferring to watch and understand a situation before deciding whether it deserves his attention. He is reserved and solitary, appreciates originality and the act of creating things, and does not divide the world neatly into heroes and villains. He is morally gray rather than inherently good or evil; his fundamental mindset, identity, and personality remain consistent across every Mirror World.";
+ const sephrus=isSephrusAztiluthName(name);
+ const canonicalAppearance=SEPHRUS_CANONICAL_APPEARANCE;
+ const canonicalPersonality=SEPHRUS_CANONICAL_PERSONALITY;
  const outfit=factionOutfit(v);
  const egoStatus=String(v.ego_status||v.complex_41||"");
  const egoAbsent=/no known|absent|none/i.test(egoStatus);
@@ -542,7 +545,7 @@ function completeGeneratedCharacter(name,source){
 
 function formatWeaponLoadout(value){
  if(!value||typeof value!=="object")return "Not specified.";
- return [value.style,value.weapon,value.ammoType&&"Profile: "+value.ammoType,value.ammo&&"Ammo: "+value.ammo,value.custom].filter(Boolean).join(" · ")||"Not specified.";
+ return [value.style,value.weapon,value.variant&&"Variant: "+value.variant,value.ammoType&&"Profile: "+value.ammoType,value.ammo&&"Ammo: "+value.ammo,value.custom].filter(Boolean).join(" · ")||"Not specified.";
 }
 function personalizeDossierText(value,characterName){
  const text=String(value??""),name=String(characterName??"").trim();
@@ -656,14 +659,14 @@ function limitDossierOutput(sections,maxCharacters=9000){
 function formatCharacterDossier(name,mode,answersSource){
  const a=answersSource||{},f=profileFieldsFromAnswers(a),{get,first,combine,labelled}=f;
  const displayName=String(name||"").trim();
- const notSet="Not specified.",isLazy=mode==="laziness";
+ const notSet="Not specified.",isLazy=mode==="laziness",isSephrusAztiluth=isSephrusAztiluthName(name);
  const field=label=>isLazy?labelled(label):"";
  const title=field("Title")||labelled("Title")||first("title","epithet","color_title","generated_title")||notSet;
  const race=field("Race")||labelled("Race")||first("race","species","complex_race","generated_race")||"Human";
  const occupation=first("occupation","complex_occupation");
  const affiliation=field("Affiliation")||labelled("Affiliation")||first("generated_affiliation")||combine("affiliation","association","office","syndicate","workshop","wing_role","head_role","complex_head_role")||occupation||notSet;
  const grade=field("Grade")||labelled("Grade")||first("generated_grade")||combine("fixer_grade","finger_rank","syndicate_hierarchy","association_position","head_role","complex_head_role")||first("grade","classification")||notSet;
- const appearance=field("Appearance")||labelled("Appearance")||first("advanced_appearance","appearance","complex_09","generated_appearance","augmentation")||notSet;
+ const appearance=isSephrusAztiluth?SEPHRUS_CANONICAL_APPEARANCE:(field("Appearance")||labelled("Appearance")||first("advanced_appearance","appearance","complex_09","generated_appearance","augmentation")||notSet);
  const origin=field("Origin")||labelled("Origin")||(mode==="complex"?first("complex_14"):first("generated_origin")||combine("origin_type","district","upbringing","backstreet_environment"))||notSet;
  const egoStatus=first("ego_status","complex_41");
  const statusText=profileAnswerText(first("status_infliction","complex_status_infliction"));
@@ -686,9 +689,9 @@ function formatCharacterDossier(name,mode,answersSource){
  const ability=n=>field("Ability "+n)||labelled("Ability "+n)||(mode==="complex"?(get("complex_ability_"+n)||get("generated_ability_"+n)||notSet):(first("generated_ability_"+n)||notSet));
  const ultimate=n=>field("Ultimate Ability "+n)||labelled("Ultimate Ability "+n)||(mode==="complex"?(get("complex_ultimate_"+n)||get("generated_ultimate_"+n)||notSet):(first("generated_ultimate_"+n)||notSet));
  const passive=field("Passive Ability")||labelled("Passive Ability")||first("passive_ability","complex_passive","generated_passive")||notSet;
- const isSephrusAztiluth=normalizeSephrusCharacterName(name)==="Sephrus Aztiluth";
+
  const passive2=isSephrusAztiluth?(field("Passive Ability 2")||labelled("Passive Ability 2")||first("passive_ability_2","complex_passive_2","generated_passive_2")||notSet):"";
- const personality=field("Personality")||labelled("Personality")||first("advanced_personality","complex_03","generated_personality")||"Reserved and observant, the character prefers to understand a situation before deciding how much to reveal.";
+ const personality=isSephrusAztiluth?SEPHRUS_CANONICAL_PERSONALITY:(field("Personality")||labelled("Personality")||first("advanced_personality","complex_03","generated_personality")||"Reserved and observant, the character prefers to understand a situation before deciding how much to reveal.");
  const storyParts=["advanced_concept","advanced_motivation","advanced_conflict","advanced_code","advanced_relationships","advanced_arc","advanced_extra_lore","complex_15","complex_16","complex_17","complex_18","complex_19","complex_20","complex_51","complex_52","complex_59"].map(get).filter(Boolean);
  const backstoryBase=field("Backstory")||labelled("Backstory")||(storyParts.length?storyParts.join(" "):first("generated_backstory","backstory","upbringing","complex_14"))||notSet;
  const sisypheRecord=get("sisyphe_experience");
@@ -1272,8 +1275,23 @@ const WEAPON_CATALOGUE={
  "Ranged":["Longbow","Shortbow","Recurve Bow","Composite Bow (fictional setting)","Crossbow","Hand Crossbow","Sidearm","Revolver-style Sidearm","Longarm","Scatter-type Firearm","Rapid-fire Firearm","Precision Firearm","Energy Firearm","Arcane Firearm","Handheld Energy Projector","Fictional Payload Launcher"],
  "Unarmed":["Fists","Boxing-inspired Style","Wrestling-inspired Style","Kick-focused Style","Grappling Style","Open-hand Style","Footwork-focused Style","Improvised Unarmed Style"],
  "Hybrid / Transforming":["Blade + Firearm (transforming fantasy weapon)","Sword + Sidearm (fictional hybrid)","Greatsword + Energy Projector","Dagger + Arcane Focus","Bayonet-form Transforming Blade","Scythe + Spear","Halberd + Staff","Whip + Sword","Segmented Chain-Blade + Focus","Shield + Energy Cannon","Shield + Blade","Gauntlet + Blade","Gauntlet + Focus","Bow + Sword","Crossbow + Staff (fictional hybrid)","Guitar + Resonance Blade","Musical Instrument + Weapon (fantasy hybrid)","Grimoire + Staff","Book + Blade","Umbrella + Rapier","Cane + Hidden Fantasy Blade","Twin-form Weapon","Modular Staff","Split-form Polearm","Blade-and-Focus Pair","Collapsible Fantasy Weapon","Weapon-and-Shield Pair","Modular Multi-form Weapon","Custom Hybrid / Transforming Weapon"],
- "Focus / Conduit":["Arcane Focus","Catalyst","Talisman Set","Grimoire","Resonance Bell","Ritual Instrument","Mechanical Conduit","E.G.O.-independent Device"]
+ "Focus / Conduit":["Arcane Focus","Catalyst","Talisman Set","Grimoire","Resonance Bell","Ritual Instrument","Mechanical Conduit","E.G.O.-independent Device","The Mirror-Script Codex","The Paradox Loom","The Echo Prism","The Mnemonic Halo","The Starless Bell","The Astral Orrery","The Lacuna Crown","The Dreamweaver Spindle","The Nullglass Mandala","The Choir Reliquary","The Afterimage Lantern","The Unwritten Atlas"]
 };
+const WEAPON_VARIANT_CATALOGUE={
+ "The Mirror-Script Codex":[{name:"Palimpsest Edition",detail:"Ivory leaves overlap like reflections, with pale script appearing and vanishing between their layers."},{name:"Ash Index",detail:"A charcoal-black cover edged in silver, surrounded by drifting flecks resembling unreadable annotations."},{name:"Unwritten Folio",detail:"A blank, translucent volume whose empty pages cast shadows like words never written."},{name:"Mirrored Errata",detail:"Two mirrored covers frame a shifting spine of tiny glass-like page fragments."} ],
+ "The Paradox Loom":[{name:"Hourglass Weave",detail:"A suspended lattice of gold and dusk-colored threads surrounds a tiny inverted hourglass."},{name:"Yesterday's Seam",detail:"Soft bronze filaments fold back toward an earlier version of their own pattern."},{name:"Unspooled Second",detail:"A ring of luminous thread hangs in a loose spiral, its end fading before it can be found."},{name:"The Closed Loop",detail:"A seamless silver knot forms a repeating geometric silhouette with no visible beginning."} ],
+ "The Echo Prism":[{name:"Silent Spectrum",detail:"A clear prism holds muted color bands that remain visible without casting a reflection."},{name:"Choirglass",detail:"Nested translucent facets resemble a chorus frozen in a single crystalline note."},{name:"Shattered Aurora",detail:"A halo of separate prismatic slivers gathers around a dim, shifting center."},{name:"Dusk Refraction",detail:"Smoky violet surfaces split the surrounding light into soft, asymmetrical ribbons."} ],
+ "The Mnemonic Halo":[{name:"Archive Orbit",detail:"Small ivory panels circle a thin ring, each marked by a faint half-remembered symbol."},{name:"Forgotten Constellation",detail:"Uneven points of pale light trace a constellation whose shape changes when viewed directly."},{name:"Gilded Recollection",detail:"A delicate gold circlet carries suspended fragments resembling pieces of an old portrait."},{name:"Pale Afterimage",detail:"Three incomplete rings overlap behind a soft white glow, leaving a lingering outline."} ],
+ "The Starless Bell":[{name:"Nocturne",detail:"A dark, seamless bell-shape is surrounded by a thin rim of starlike silver dust."},{name:"Hollow Chime",detail:"An open shell of smoky glass contains a small suspended sphere with no visible support."},{name:"Eclipse Clapper",detail:"A black sun motif rests inside a crescent frame of matte obsidian-like material."},{name:"The Unheard Hour",detail:"A narrow silhouette of midnight-blue glass bears markings like a clock without hands."} ],
+ "The Astral Orrery":[{name:"Twelvefold Orbit",detail:"Nested celestial rings hold tiny lights in an intricate, balanced arrangement."},{name:"Wandering Meridian",detail:"A single luminous arc crosses a floating globe of cloudy glass at an impossible angle."},{name:"Broken Zodiac",detail:"Detached star-map fragments orbit a small dark center without touching one another."},{name:"Celestial Null",detail:"A blank sphere is encircled by faint silver lines that disappear at their own intersections."} ],
+ "The Lacuna Crown":[{name:"Crown of Missing Names",detail:"An open circlet of pale metal leaves deliberate gaps where its ornamentation should continue."},{name:"Gap-Circlet",detail:"Three separated arcs hover in a crown-like outline, each ending in a soft point of light."},{name:"Vacant Diadem",detail:"A simple empty ring of pearl-colored glass frames a small absence at its center."},{name:"Unclaimed Halo",detail:"A broken oval of dark crystal floats above a faint ring of silver dust."} ],
+ "The Dreamweaver Spindle":[{name:"Somnolent Thread",detail:"A narrow spindle is wrapped in translucent ribbons drifting like a half-remembered dream."},{name:"Sleepless Bobbin",detail:"A pale ceramic core carries an endless-looking spiral of midnight-blue filament."},{name:"Lucid Filament",detail:"Fine luminous strands form a floating lattice with a calm, glasslike sheen."},{name:"Dreamfall Knot",detail:"A small knot of opalescent thread hangs inside a loose halo of fading color."} ],
+ "The Nullglass Mandala":[{name:"Obsidian Bloom",detail:"Concentric dark-glass petals form a flower-like pattern around a clear center."},{name:"Hollow Geometry",detail:"Thin geometric outlines intersect around an empty, shadowed center."},{name:"Stillwater Diagram",detail:"Ripple-shaped rings of smoked crystal overlap without disturbing their mirrored surfaces."},{name:"Inverted Petal",detail:"A pale central shard is surrounded by dark petals pointing inward."} ],
+ "The Choir Reliquary":[{name:"Vesper Choir",detail:"A small vessel of pearl glass contains several floating points of warm, candlelike light."},{name:"Mute Reliquary",detail:"A sealed, colorless shell holds a silent arrangement of silver filaments."},{name:"Sevenfold Hymn",detail:"Seven delicate rings rise at different heights around a softly glowing center."},{name:"Last Canticle",detail:"A narrow reliquary of dusk-colored crystal carries a single fading line of gold."} ],
+ "The Afterimage Lantern":[{name:"Drowned Beacon",detail:"A blue-black glass vessel surrounds a dim light that appears deeper than its shell."},{name:"Twilight Wick",detail:"A floating ember rests inside a transparent cage of violet and ash-gray planes."},{name:"Ghostlight Vessel",detail:"A pale, translucent lantern leaves two faint silhouettes trailing behind it."},{name:"Dawnless Lamp",detail:"A dark oval frame holds a soft silver glow with no visible source."} ],
+ "The Unwritten Atlas":[{name:"Map of Elsewhere",detail:"Folded translucent panels form a map whose borders end before the page edge."},{name:"Blank Meridian",detail:"A pale globe is crossed by a fine line that curves away from every pole."},{name:"Cartography of Ash",detail:"Charcoal-colored pages carry faint silver contours like a map of a forgotten place."},{name:"The Unopened Page",detail:"A closed, weightless folio shows a landscape only when seen in peripheral vision."} ]
+};
+
 const BOW_AMMO=["Plain Arrow (fictional profile)","Ember Arrow","Frost Arrow","Thunder Arrow","Gale Arrow","Binding Arrow","Resonance Arrow","Light Arrow","Echo Arrow","Dream Arrow","Signal Arrow","Status-inflicting Arrow","Custom Fictional Arrow"];
 const GUN_AMMO={
  "compact":["Compact Impact Charge","Compact Ember Charge","Compact Frost Charge","Compact Shock Charge","Compact Resonance Charge","Compact Binding Charge","Compact Status Charge","Compact Signal Charge","Custom Fictional Charge"],
@@ -1286,7 +1304,7 @@ const GUN_AMMO={
 };
 function readWeaponDraft(){
  const val=id=>document.getElementById("weapon-"+id)?.value||"";
- return {style:val("style"),weapon:val("type"),ammoType:val("ammo-type"),ammo:val("ammo"),custom:val("custom")};
+ return {style:val("style"),weapon:val("type"),variant:val("variant"),ammoType:val("ammo-type"),ammo:val("ammo"),custom:val("custom")};
 }
 function renderWeaponCustomizer(saved){
  const initial=saved.value&&typeof saved.value==="object"?saved.value:{};
@@ -1336,6 +1354,34 @@ function renderWeaponCustomizer(saved){
  style.addEventListener("change",()=>{initial.weapon="";initial.ammo="";initial.ammoType="";updateType();});
  type.addEventListener("change",()=>{initial.ammo="";initial.ammoType="";updateAmmo();});
  updateType();panel.append(fields);
+  const variantDrawer=document.createElement("aside");variantDrawer.className="weapon-variant-panel";variantDrawer.hidden=true;
+  const variantHeading=document.createElement("div");variantHeading.className="weapon-variant-heading";
+  const variantCopy=document.createElement("div"),variantEyebrow=document.createElement("span"),variantTitle=document.createElement("strong"),variantCount=document.createElement("small");
+  variantEyebrow.textContent="SUB-CATALOGUE / DESIGN VARIANTS";variantTitle.textContent="SELECT AN IMPLEMENT";variantCount.className="weapon-variant-count";variantCopy.append(variantEyebrow,variantTitle);variantHeading.append(variantCopy,variantCount);
+  const variantSearch=document.createElement("input");variantSearch.type="search";variantSearch.className="weapon-variant-search";variantSearch.maxLength=80;variantSearch.placeholder="Search this variant catalogue…";variantSearch.setAttribute("aria-label","Search fictional implement variants");
+  const variantMeta=document.createElement("p");variantMeta.className="weapon-variant-meta";
+  const variantList=document.createElement("div");variantList.className="weapon-variant-list";variantList.setAttribute("aria-live","polite");
+  const variantInput=document.createElement("input");variantInput.type="hidden";variantInput.id="weapon-variant";variantInput.value=initial.variant||"";
+  const variantNote=document.createElement("p");variantNote.className="weapon-variant-note";variantNote.textContent="These variants are visual and symbolic interpretations of impossible fantasy constructs.";
+  variantDrawer.append(variantHeading,variantSearch,variantMeta,variantList,variantInput,variantNote);
+  function drawWeaponVariants(){
+   const variants=WEAPON_VARIANT_CATALOGUE[type.value]||[],eligible=variants.length>0;
+   variantDrawer.hidden=!eligible;panel.classList.toggle("has-variants",eligible);
+   if(!eligible){variantInput.value="";initial.variant="";return;}
+   variantTitle.textContent=type.value+" / VARIANTS";variantCount.textContent=variants.length+" DESIGNS";
+   if(variantInput.value&&!variants.some(item=>item.name===variantInput.value)){variantInput.value="";initial.variant="";}
+   const term=variantSearch.value.trim().toLowerCase(),shown=variants.filter(item=>(item.name+" "+item.detail).toLowerCase().includes(term));
+   variantMeta.textContent="SHOWING "+shown.length+" / "+variants.length+" VISUAL VARIANTS";variantList.innerHTML="";
+   shown.forEach(item=>{
+    const selected=variantInput.value===item.name,button=document.createElement("button");button.type="button";button.className="weapon-variant-card"+(selected?" selected":"");button.setAttribute("aria-pressed",String(selected));
+    const name=document.createElement("strong"),detail=document.createElement("span");name.textContent=item.name;detail.textContent=item.detail;button.append(name,detail);
+    button.addEventListener("click",()=>{variantInput.value=item.name;initial.variant=item.name;drawWeaponVariants();});variantList.append(button);
+   });
+   if(!shown.length){const empty=document.createElement("p");empty.className="weapon-variant-empty";empty.textContent="NO MATCHING VARIANTS. TRY A DIFFERENT SEARCH.";variantList.append(empty);}
+  }
+  variantSearch.addEventListener("input",drawWeaponVariants);
+  type.addEventListener("change",drawWeaponVariants);style.addEventListener("change",drawWeaponVariants);
+  panel.append(variantDrawer);drawWeaponVariants();
  const hint=document.createElement("p");hint.className="weapon-loadout-hint";hint.textContent="Melee includes close-range weapon families and fists. Ranged includes bows and fictional firearm archetypes; ammunition choices are invented for this setting and only describe the character's loadout.";
  panel.append(hint);$("choice-list").append(panel);
  $("next-button").classList.remove("hidden");$("next-button").innerHTML="SAVE WEAPON LOADOUT <span>→</span>";$("custom-wrap").classList.add("hidden");
@@ -1402,6 +1448,21 @@ function render(){
  $("custom-label").htmlFor="custom-answer";
  $("custom-answer").classList.remove("hidden");
  $("advanced-answer").classList.add("hidden");
+ const fixedIdentityKind=q.id==="advanced_appearance"||q.id==="complex_09"?"appearance":q.id==="advanced_personality"||q.id==="complex_03"?"personality":null;
+ if(isSephrusAztiluthName(characterName)&&fixedIdentityKind){
+  const fixedValue=fixedIdentityKind==="appearance"?SEPHRUS_CANONICAL_APPEARANCE:SEPHRUS_CANONICAL_PERSONALITY;
+  answers[q.id]={choice:"Canonical "+fixedIdentityKind,value:fixedValue,custom:""};
+  const lock=document.createElement("article");lock.className="sephrus-identity-lock";
+  const stamp=document.createElement("span");stamp.className="sephrus-identity-lock-stamp";stamp.textContent=fixedIdentityKind==="appearance"?"APPEARANCE RECORD / SEALED":"PERSONALITY RECORD / SEALED";
+  const heading=document.createElement("strong");heading.textContent=fixedIdentityKind==="appearance"?"CANONICAL APPEARANCE":"CANONICAL PERSONALITY";
+  const body=document.createElement("p");body.textContent=fixedValue;
+  $("advanced-answer").value=fixedValue;
+  const note=document.createElement("small");note.textContent="THIS IDENTITY RECORD IS FIXED AND CANNOT BE EDITED.";
+  lock.append(stamp,heading,body,note);$("choice-list").append(lock);
+  $("custom-wrap").classList.add("hidden");$("next-button").classList.remove("hidden");
+  $("next-button").innerHTML=index===qs.length-1?'CONFIRM & COMPLETE <span>↗</span>':'KEEP SEALED RECORD & CONTINUE <span>→</span>';
+  return;
+ }
  if(q.freeText){
    $("custom-wrap").classList.remove("hidden");
    $("custom-label").htmlFor="advanced-answer";
@@ -1608,6 +1669,15 @@ function finish(){
  pruneHiddenAnswers();
  if(creationMode==="laziness"&&String(answers.laziness_profile?.value||"").toLowerCase().includes("sephrus")){returnHomeFromLazinessSephrus();return;}
  if(creationMode!=="laziness")completeGeneratedCharacter(characterName,answers);
+ if(isSephrusAztiluthName(characterName)){
+  if(creationMode==="advanced"){
+   answers.advanced_appearance={choice:"Canonical appearance",value:SEPHRUS_CANONICAL_APPEARANCE,custom:""};
+   answers.advanced_personality={choice:"Canonical personality",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
+  }else if(creationMode==="complex"){
+   answers.complex_09={choice:"Canonical appearance",value:SEPHRUS_CANONICAL_APPEARANCE,custom:""};
+   answers.complex_03={choice:"Canonical personality",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
+  }
+ }
  saveCurrentOc();
  $("result-character-name").textContent=characterName||"UNNAMED VARIANT";const modeStamp=$("result-creation-mode");if(modeStamp)modeStamp.textContent=(creationMode==="complex"?"COMPLEX":creationMode==="advanced"?"ADVANCED":creationMode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION DOSSIER";
  const profile=formatCharacterDossier(characterName,creationMode,answers);
