@@ -393,6 +393,9 @@ const COMPLEX_QUESTIONS = [{"id":"complex_01","category":"IDENTITY & SELF-REFERE
 
 let index=0,answers={},characterName="",creationMode="simple",editingOcId=null;
 let sephrusBrokenClickCount=0,sephrusEscapeRunning=false;
+const SEPHRUS_CANONICAL_APPEARANCE="Tall, approximately 190.5 cm, with a lean peak-human physique and pale complexion. Messy, layered black hair frames sharp, delicate features; flawless skin, slightly pointed canines, and half-lidded eyes complete his distinctive appearance. He wears a white collared shirt beneath an unbuttoned black trench coat and slim black trousers, carrying himself with an apathetic, unhurried expression. His appearance does not change to match his affiliations; no alternate uniform, physical redesign, or augmentations are introduced.";
+const SEPHRUS_CANONICAL_PERSONALITY="Aloof, composed, observant, analytical, pragmatic, and calculating. Sephrus rarely volunteers his thoughts, preferring to watch and understand a situation before deciding whether it deserves his attention. He is reserved and solitary, appreciates originality and the act of creating things, and does not divide the world neatly into heroes and villains. He is morally gray rather than inherently good or evil; his fundamental mindset, identity, and personality remain consistent across every Mirror World.";
+function isSephrusAztiluthName(name){return String(name??"").trim().toLowerCase().replace(/\s+/g," ")==="sephrus aztiluth";}
 const OC_STORAGE_KEY="uee_oc_archive_v1";
 function readOcArchive(){try{const x=JSON.parse(localStorage.getItem(OC_STORAGE_KEY)||"[]");return Array.isArray(x)?x:[];}catch{return [];}}
 function writeOcArchive(x){try{localStorage.setItem(OC_STORAGE_KEY,JSON.stringify(x));}catch{}}
@@ -462,9 +465,9 @@ function completeGeneratedCharacter(name,source){
  const affiliationParts=[v.association,v.association_branch,v.association_section,v.syndicate,v.office,v.workshop,v.wing_role,v.head_role,v.complex_head_role,v.occupation].filter(x=>x&&x!=="Not affiliated with the Head");
  const affiliation=affiliationParts.join(" / ")||"an independent existence";
  const rank=[v.fixer_grade,v.association_position,v.finger_rank,v.syndicate_hierarchy,v.head_role,v.complex_head_role].filter(Boolean).join(" · ")||"Unclassified";
- const sephrus=String(name||"").trim().toLowerCase()==="sephrus aztiluth";
- const canonicalAppearance="Tall, approximately 190.5 cm, with a lean peak-human physique and pale complexion. Messy, layered black hair frames sharp, delicate features; flawless skin, slightly pointed canines, and half-lidded eyes complete his distinctive appearance. He wears a white collared shirt beneath an unbuttoned black trench coat and slim black trousers, carrying himself with an apathetic, unhurried expression. His appearance does not change to match his affiliations; no alternate uniform, physical redesign, or augmentations are introduced.";
- const canonicalPersonality="Aloof, composed, observant, analytical, pragmatic, and calculating. Sephrus rarely volunteers his thoughts, preferring to watch and understand a situation before deciding whether it deserves his attention. He is reserved and solitary, appreciates originality and the act of creating things, and does not divide the world neatly into heroes and villains. He is morally gray rather than inherently good or evil; his fundamental mindset, identity, and personality remain consistent across every Mirror World.";
+ const sephrus=isSephrusAztiluthName(name);
+ const canonicalAppearance=SEPHRUS_CANONICAL_APPEARANCE;
+ const canonicalPersonality=SEPHRUS_CANONICAL_PERSONALITY;
  const outfit=factionOutfit(v);
  const egoStatus=String(v.ego_status||v.complex_41||"");
  const egoAbsent=/no known|absent|none/i.test(egoStatus);
@@ -656,14 +659,14 @@ function limitDossierOutput(sections,maxCharacters=9000){
 function formatCharacterDossier(name,mode,answersSource){
  const a=answersSource||{},f=profileFieldsFromAnswers(a),{get,first,combine,labelled}=f;
  const displayName=String(name||"").trim();
- const notSet="Not specified.",isLazy=mode==="laziness";
+ const notSet="Not specified.",isLazy=mode==="laziness",isSephrusAztiluth=isSephrusAztiluthName(name);
  const field=label=>isLazy?labelled(label):"";
  const title=field("Title")||labelled("Title")||first("title","epithet","color_title","generated_title")||notSet;
  const race=field("Race")||labelled("Race")||first("race","species","complex_race","generated_race")||"Human";
  const occupation=first("occupation","complex_occupation");
  const affiliation=field("Affiliation")||labelled("Affiliation")||first("generated_affiliation")||combine("affiliation","association","office","syndicate","workshop","wing_role","head_role","complex_head_role")||occupation||notSet;
  const grade=field("Grade")||labelled("Grade")||first("generated_grade")||combine("fixer_grade","finger_rank","syndicate_hierarchy","association_position","head_role","complex_head_role")||first("grade","classification")||notSet;
- const appearance=field("Appearance")||labelled("Appearance")||first("advanced_appearance","appearance","complex_09","generated_appearance","augmentation")||notSet;
+ const appearance=isSephrusAztiluth?SEPHRUS_CANONICAL_APPEARANCE:(field("Appearance")||labelled("Appearance")||first("advanced_appearance","appearance","complex_09","generated_appearance","augmentation")||notSet);
  const origin=field("Origin")||labelled("Origin")||(mode==="complex"?first("complex_14"):first("generated_origin")||combine("origin_type","district","upbringing","backstreet_environment"))||notSet;
  const egoStatus=first("ego_status","complex_41");
  const statusText=profileAnswerText(first("status_infliction","complex_status_infliction"));
@@ -686,9 +689,9 @@ function formatCharacterDossier(name,mode,answersSource){
  const ability=n=>field("Ability "+n)||labelled("Ability "+n)||(mode==="complex"?(get("complex_ability_"+n)||get("generated_ability_"+n)||notSet):(first("generated_ability_"+n)||notSet));
  const ultimate=n=>field("Ultimate Ability "+n)||labelled("Ultimate Ability "+n)||(mode==="complex"?(get("complex_ultimate_"+n)||get("generated_ultimate_"+n)||notSet):(first("generated_ultimate_"+n)||notSet));
  const passive=field("Passive Ability")||labelled("Passive Ability")||first("passive_ability","complex_passive","generated_passive")||notSet;
- const isSephrusAztiluth=normalizeSephrusCharacterName(name)==="Sephrus Aztiluth";
+
  const passive2=isSephrusAztiluth?(field("Passive Ability 2")||labelled("Passive Ability 2")||first("passive_ability_2","complex_passive_2","generated_passive_2")||notSet):"";
- const personality=field("Personality")||labelled("Personality")||first("advanced_personality","complex_03","generated_personality")||"Reserved and observant, the character prefers to understand a situation before deciding how much to reveal.";
+ const personality=isSephrusAztiluth?SEPHRUS_CANONICAL_PERSONALITY:(field("Personality")||labelled("Personality")||first("advanced_personality","complex_03","generated_personality")||"Reserved and observant, the character prefers to understand a situation before deciding how much to reveal.");
  const storyParts=["advanced_concept","advanced_motivation","advanced_conflict","advanced_code","advanced_relationships","advanced_arc","advanced_extra_lore","complex_15","complex_16","complex_17","complex_18","complex_19","complex_20","complex_51","complex_52","complex_59"].map(get).filter(Boolean);
  const backstoryBase=field("Backstory")||labelled("Backstory")||(storyParts.length?storyParts.join(" "):first("generated_backstory","backstory","upbringing","complex_14"))||notSet;
  const sisypheRecord=get("sisyphe_experience");
@@ -1402,6 +1405,20 @@ function render(){
  $("custom-label").htmlFor="custom-answer";
  $("custom-answer").classList.remove("hidden");
  $("advanced-answer").classList.add("hidden");
+ const fixedIdentityKind=q.id==="advanced_appearance"||q.id==="complex_09"?"appearance":q.id==="advanced_personality"||q.id==="complex_03"?"personality":null;
+ if(isSephrusAztiluthName(characterName)&&fixedIdentityKind){
+  const fixedValue=fixedIdentityKind==="appearance"?SEPHRUS_CANONICAL_APPEARANCE:SEPHRUS_CANONICAL_PERSONALITY;
+  answers[q.id]={choice:"Canonical "+fixedIdentityKind,value:fixedValue,custom:""};
+  const lock=document.createElement("article");lock.className="sephrus-identity-lock";
+  const stamp=document.createElement("span");stamp.className="sephrus-identity-lock-stamp";stamp.textContent=fixedIdentityKind==="appearance"?"APPEARANCE RECORD / SEALED":"PERSONALITY RECORD / SEALED";
+  const heading=document.createElement("strong");heading.textContent=fixedIdentityKind==="appearance"?"CANONICAL APPEARANCE":"CANONICAL PERSONALITY";
+  const body=document.createElement("p");body.textContent=fixedValue;
+  const note=document.createElement("small");note.textContent="THIS IDENTITY RECORD IS FIXED AND CANNOT BE EDITED.";
+  lock.append(stamp,heading,body,note);$("choice-list").append(lock);
+  $("custom-wrap").classList.add("hidden");$("next-button").classList.remove("hidden");
+  $("next-button").innerHTML=index===qs.length-1?'CONFIRM & COMPLETE <span>↗</span>':'KEEP SEALED RECORD & CONTINUE <span>→</span>';
+  return;
+ }
  if(q.freeText){
    $("custom-wrap").classList.remove("hidden");
    $("custom-label").htmlFor="advanced-answer";
@@ -1608,6 +1625,15 @@ function finish(){
  pruneHiddenAnswers();
  if(creationMode==="laziness"&&String(answers.laziness_profile?.value||"").toLowerCase().includes("sephrus")){returnHomeFromLazinessSephrus();return;}
  if(creationMode!=="laziness")completeGeneratedCharacter(characterName,answers);
+ if(isSephrusAztiluthName(characterName)){
+  if(creationMode==="advanced"){
+   answers.advanced_appearance={choice:"Canonical appearance",value:SEPHRUS_CANONICAL_APPEARANCE,custom:""};
+   answers.advanced_personality={choice:"Canonical personality",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
+  }else if(creationMode==="complex"){
+   answers.complex_09={choice:"Canonical appearance",value:SEPHRUS_CANONICAL_APPEARANCE,custom:""};
+   answers.complex_03={choice:"Canonical personality",value:SEPHRUS_CANONICAL_PERSONALITY,custom:""};
+  }
+ }
  saveCurrentOc();
  $("result-character-name").textContent=characterName||"UNNAMED VARIANT";const modeStamp=$("result-creation-mode");if(modeStamp)modeStamp.textContent=(creationMode==="complex"?"COMPLEX":creationMode==="advanced"?"ADVANCED":creationMode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION DOSSIER";
  const profile=formatCharacterDossier(characterName,creationMode,answers);
