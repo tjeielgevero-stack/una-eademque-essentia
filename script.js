@@ -1456,6 +1456,7 @@ function render(){
   const stamp=document.createElement("span");stamp.className="sephrus-identity-lock-stamp";stamp.textContent=fixedIdentityKind==="appearance"?"APPEARANCE RECORD / SEALED":"PERSONALITY RECORD / SEALED";
   const heading=document.createElement("strong");heading.textContent=fixedIdentityKind==="appearance"?"CANONICAL APPEARANCE":"CANONICAL PERSONALITY";
   const body=document.createElement("p");body.textContent=fixedValue;
+  $("advanced-answer").value=fixedValue;
   const note=document.createElement("small");note.textContent="THIS IDENTITY RECORD IS FIXED AND CANNOT BE EDITED.";
   lock.append(stamp,heading,body,note);$("choice-list").append(lock);
   $("custom-wrap").classList.add("hidden");$("next-button").classList.remove("hidden");
