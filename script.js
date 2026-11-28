@@ -136,6 +136,25 @@ const COMBAT_PROFILE_QUESTIONS = [
 
 const $=id=>document.getElementById(id);
 
+// The update-history dialog is deliberately wired here, after the page markup is present.
+(function setupUpdateHistory(){
+ const openButton=$("update-log-open");
+ const dialog=$("update-log-overlay");
+ const closeButton=$("update-log-close");
+ if(!openButton||!dialog)return;
+ const setExpanded=value=>openButton.setAttribute("aria-expanded",String(value));
+ openButton.addEventListener("click",()=>{
+  if(dialog.open)return;
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else dialog.setAttribute("open","");
+  setExpanded(true);
+ });
+ closeButton?.addEventListener("click",()=>{if(dialog.open)dialog.close();else dialog.removeAttribute("open");setExpanded(false);});
+ dialog.addEventListener("close",()=>setExpanded(false));
+ dialog.addEventListener("cancel",()=>setExpanded(false));
+ dialog.addEventListener("click",event=>{if(event.target===dialog&&dialog.open)dialog.close();});
+})();
+
 // Settings dialog and custom two-dimensional HSV color picker.
 (function setupColorPicker(){
  const overlay=$("settings-overlay");
