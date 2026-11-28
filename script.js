@@ -1086,7 +1086,8 @@ COMPLEX_QUESTIONS.push(
 
 const IDENTITY_QUESTIONS = [
  {id:"gender",category:"CHARACTER IDENTITY",title:"Gender",noOptionFollowups:true,description:"How does this character identify? This is recorded separately from pronouns.",options:["Man","Woman","Non-binary","Agender","Genderfluid","Other / custom answer","Prefer not to say"]},
- {id:"pronouns",category:"CHARACTER IDENTITY",title:"Pronouns",noOptionFollowups:true,description:"Which pronouns should the dossier use when referring to this character? Choose Other / custom answer to enter four forms separated by slashes: subject/object/possessive/reflexive (for example, xe/xem/xyr/xemself).",options:["He/Him","She/Her","They/Them","It/Its","Use character's name","Other / custom answer"]}
+ {id:"pronouns",category:"CHARACTER IDENTITY",title:"Pronouns",noOptionFollowups:true,description:"Which pronouns should the dossier use when referring to this character? Choose Other / custom answer to enter four forms separated by slashes: subject/object/possessive/reflexive (for example, xe/xem/xyr/xemself).",options:["He/Him","She/Her","They/Them","It/Its","Use character's name","Other / custom answer"]},
+  {id:"title",category:"CHARACTER IDENTITY / PERSONAL EPITHET",title:"Character Title",noOptionFollowups:true,description:"Give this character a title, epithet, alias, or personal designation. Leave this blank and the archive will generate one from the character's selected themes.",freeText:true,optional:true,maxLength:120,inputLabel:"CUSTOM CHARACTER TITLE (OPTIONAL)"}
 ];
 
 const LAZINESS_QUESTIONS=[{id:"laziness_profile",category:"COMPLETE CHARACTER DOSSIER",title:"Write Your Entire OC",description:"One page. One question. Write or paste your complete OC profile here. Recognized section labels will be arranged into the standard dossier format.",freeText:true,maxLength:20000,inputLabel:"YOUR COMPLETE OC PROFILE"}];
@@ -1319,8 +1320,7 @@ function showSephrusAfterimage(messageText){
   [0,25,52,73,100],
   [0,20,50,78,100],
   [0,24,47,75,100],
-  [0,22,51,74,100],
-  {id:"title",category:"CHARACTER IDENTITY / PERSONAL EPITHET",title:"Character Title",noOptionFollowups:true,description:"Give this character a title, epithet, alias, or personal designation. Leave this blank and the archive will generate one from the character's selected themes.",freeText:true,optional:true,maxLength:120,inputLabel:"CUSTOM CHARACTER TITLE (OPTIONAL)"}
+  [0,22,51,74,100]
  ];
  const gridY=[0,22,49,75,100];
  const grid=gridY.map((y,row)=>gridX[row].map(x=>({x,y})));
@@ -2028,8 +2028,8 @@ async function finish(){
  $("result-character-name").textContent=characterName||"UNNAMED VARIANT";
  if(modeStamp)modeStamp.textContent=(creationMode==="complex"?"COMPLEX":creationMode==="advanced"?"ADVANCED":creationMode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION DOSSIER";
  $("summary-list").replaceChildren();
- const loading=document.createElement("p");loading.className="small-note";loading.textContent="THE ARCHIVE IS COMPOSING YOUR DOSSIER WITH AI…";$("summary-list").append(loading);
- const status=$("copy-status");if(status)status.textContent="AI GENERATION IN PROGRESS";
+ const loading=document.createElement("p");loading.className="small-note";loading.textContent="THE ARCHIVE IS ASSEMBLING YOUR DOSSIER LOCALLY…";$("summary-list").append(loading);
+ const status=$("copy-status");if(status)status.textContent="LOCAL GENERATION IN PROGRESS";
  ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
  screen("result");
  const profile=formatCharacterDossier(characterName,creationMode,answers);
