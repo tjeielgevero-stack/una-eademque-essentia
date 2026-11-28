@@ -1807,7 +1807,7 @@ function buildAiDossierAnswerContext(){
  const rows=[];
  let total=0;
  Object.entries(answers).forEach(([id,item])=>{
-  if(!item||id.startsWith("generated_")||/weapon|combat_approach/i.test(id))return;
+  if(!item||id.startsWith("generated_")||/weapon|combat/i.test(id)||id==="ego_equipment_customizer")return;
   const value=profileAnswerText(item.value??item.custom??"");
   if(!value)return;
   const question=byId.get(id);
