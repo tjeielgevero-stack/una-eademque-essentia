@@ -280,4 +280,8 @@ export async function onRequestPost({ request, env }) {
     errorName: cleanText(lastError?.name || "Error", 80),
     errorMessage: cleanText(lastError?.message || String(lastError || "Unknown error"), 500)
   });
+  return json({
+    error: "AI generation failed. The built-in dossier generator can be used as a fallback.",
+    code: errorCode
+  }, 502);
 }
