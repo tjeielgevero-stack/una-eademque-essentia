@@ -957,7 +957,8 @@ function activeQuestions(){
  if(creationMode==="laziness")return LAZINESS_QUESTIONS;
  const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;
  const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;
- return addOptionFollowups([...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS]);
+ const questions=[...base,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
+ return creationMode==="simple"?questions:addOptionFollowups(questions);
 }
 function values(){const v={};for(const q of activeQuestions())if(answers[q.id])v[q.id]=answers[q.id].value;return v;}
 function visible(){return activeQuestions().filter(q=>!q.showIf||q.showIf(values()));}
