@@ -488,7 +488,7 @@ function generatedPick(items){return items[Math.floor(Math.random()*items.length
 
 const GENERATED_NAME_LEXICON={
  "darkness and obscurity":{
-  concept:["darkness","shadow","gloom","night","obscurity","void","abyss","eclipse","shade","dusk","midnight","blackout","absence","silence","mystery","the unknown","tenebrosity","dimness","murk","blackness","concealment","secrecy","hiddenness","umbra","penumbra","nightfall","desolation","depth","hollowness","the unseen","the unlit","the forsaken"],
+  concept:["darkness","shadow","gloom","night","obscurity","void","abyss","eclipse","shade","dusk","midnight","blackout","absence","silence","mystery","unknown","tenebrosity","dimness","murk","blackness","concealment","secrecy","hiddenness","umbra","penumbra","nightfall","desolation","depth","hollowness","unseen","the unlit","the forsaken"],
   emotion:["dread","fear","spite","hatred","resentment","despair","unease","malice","melancholy","suspicion","longing","defiance","apprehension","anguish","foreboding","mistrust","desolation","sorrow","trepidation","disquiet","wretchedness","yearning","hostility","weariness"],
   image:["shadow","veil","black glass","eclipse","smoke","moonless sky","candle","abyss","obsidian","nightfall","dark water","hollow mirror","shroud","raven","starless firmament","dim lantern","black veil","deep well","sunken cathedral","ashen window","drowned star","ink-dark sea","silent corridor","midnight rain"],
   adj:["shadowed","ashen","sable","nocturnal","veiled","hollow","forsaken","blackened","dim","starless","sunless","gloaming","nameless","tenebrous","murky","obscured","lightless","somber","desolate","eclipsed","hidden","shrouded","ominous","unlit"],
@@ -551,6 +551,7 @@ const GENERATED_NAME_LEXICON={
   verb:["become","begin","transform","forgive","awaken","continue","change","bloom","return","adapt","evolve","renew","reconcile","rebuild","mature","unfold"]
  }
 };
+Object.values(GENERATED_NAME_LEXICON).forEach(bank=>{Object.keys(bank).forEach(key=>{bank[key]=[...new Set(bank[key].map(term=>String(term).trim()).filter(Boolean))];});});
 const GENERATED_NAME_PATTERNS={
 title:["The {adj} {noun} of {concept}","The {adj} {noun} Beneath {image}","Where {concept} Learns to {verb}","The {emotion} Behind the {noun}","A Testament to {concept} and {noun}","Of {noun}, {concept}, and {emotion}","The {adj} {noun} Beyond {concept}","The {image} That Teaches {concept}"],
 ability:["The {adj} {noun} of {concept}","{concept} in the {adj} {noun}","The {noun} of {emotion} and {image}","Where {noun} Becomes {concept}","The {emotion} Beneath {image}","The {adj} Testament to {concept}","The {noun} That Refuses to {verb}","The {image} of {concept} and {emotion}"],
