@@ -880,6 +880,9 @@ QUESTIONS.forEach(question=>{
 });
 
 
+const sisypheComplexQuestion=QUESTIONS.find(question=>question.id==="sisyphe_experience");
+if(sisypheComplexQuestion)COMPLEX_QUESTIONS.push(sisypheComplexQuestion);
+
 COMPLEX_QUESTIONS.push(
  {id:"complex_ability_1",category:"COMBAT PROFILE / ABILITIES",title:"Ability 1",description:"First regular ability. Low potency (5).",freeText:true,maxLength:6000,inputLabel:"ABILITY 1"},
  {id:"complex_ability_2",category:"COMBAT PROFILE / ABILITIES",title:"Ability 2",description:"Second regular ability. Medium potency (15).",freeText:true,maxLength:6000,inputLabel:"ABILITY 2"},
