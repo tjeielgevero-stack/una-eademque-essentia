@@ -316,7 +316,7 @@ const $=id=>document.getElementById(id);
 // Local accessibility, performance, and creator workflow preferences.
 (function setupInterfacePreferences(){
  const storageKey="uee_interface_preferences_v1";
- const defaults={reduceMotion:false,lowPerformance:false,highContrast:false,largeText:false,compactLayout:false,showHints:true,confirmDelete:true,rememberMode:true,archiveSort:"recent",lastCreationMode:"simple"};
+ const defaults={reduceMotion:false,lowPerformance:false,highContrast:false,largeText:false,compactLayout:false,showHints:true,confirmDelete:true,rememberMode:true,archiveSort:"recent",lastCreationMode:"simple",stickyHeader:false,wideLayout:false,serifHeadings:false,quietLabels:false,emphasizeBorders:false,flatPanels:false,dimBackground:false,underlineLinks:false,strongFocus:false,hideOrnaments:false,subtleHover:false,readingWidth:false,monoNumbers:false,naturalImages:false,cardDepth:false};
  const validModes=["simple","advanced","complex","laziness"];
  let saved={...defaults};
  try{
@@ -326,6 +326,11 @@ const $=id=>document.getElementById(id);
  if(!["recent","name","oldest"].includes(saved.archiveSort))saved.archiveSort=defaults.archiveSort;
  if(!validModes.includes(saved.lastCreationMode))saved.lastCreationMode=defaults.lastCreationMode;
  const controls=[...document.querySelectorAll("[data-interface-pref]")],root=document.documentElement;
+ const styleSelect=$("site-style-select"),styleKey="uee_site_style_v1",styleNames=["monochrome","crimson","verdant","azure","violet","amber","rose","obsidian","terminal","ivory"];
+ let siteStyle="monochrome";try{const stored=localStorage.getItem(styleKey);if(styleNames.includes(stored))siteStyle=stored;}catch{}
+ function applySiteStyle(){["--accent","--accent-rgb","--accent-strong","--accent-text"].forEach(name=>root.style.removeProperty(name));root.dataset.siteStyle=siteStyle;if(styleSelect)styleSelect.value=siteStyle;}
+ styleSelect?.addEventListener("change",()=>{siteStyle=styleNames.includes(styleSelect.value)?styleSelect.value:"monochrome";try{localStorage.setItem(styleKey,siteStyle);}catch{}applySiteStyle();});
+ applySiteStyle();
  function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}
  function read(key,fallback){return saved[key]===undefined?fallback:saved[key];}
  function apply(){
@@ -335,6 +340,8 @@ const $=id=>document.getElementById(id);
   root.classList.toggle("pref-large-text",saved.largeText===true);
   root.classList.toggle("pref-compact-layout",saved.compactLayout===true);
   root.classList.toggle("pref-hide-hints",saved.showHints===false);
+  const extraClasses={stickyHeader:"pref-sticky-header",wideLayout:"pref-wide-layout",serifHeadings:"pref-serif-headings",quietLabels:"pref-quiet-labels",emphasizeBorders:"pref-emphasize-borders",flatPanels:"pref-flat-panels",dimBackground:"pref-dim-background",underlineLinks:"pref-underline-links",strongFocus:"pref-strong-focus",hideOrnaments:"pref-hide-ornaments",subtleHover:"pref-subtle-hover",readingWidth:"pref-reading-width",monoNumbers:"pref-mono-numbers",naturalImages:"pref-natural-images",cardDepth:"pref-card-depth"};
+  Object.entries(extraClasses).forEach(([key,className])=>root.classList.toggle(className,saved[key]===true));
   controls.forEach(control=>{
    const value=saved[control.dataset.interfacePref];
    if(control.type==="checkbox")control.checked=value===true;
@@ -2778,4 +2785,17 @@ $("sim-create-oc-button")?.addEventListener("click",()=>{document.body.classList
  }).catch(error=>{
   setStatus(error?.message||"LOCAL IMAGE STORAGE UNAVAILABLE");
  });
+})();
+
+(function setupSettingsSearch(){
+ const input=$("settings-search"),status=$("settings-search-status"),tabs=[...document.querySelectorAll("[data-settings-tab]")];
+ if(!input)return;
+ const selector=".effect-card,.preference-card,.settings-searchable,.ambient-music-setting,.jukebox-panel,.background-upload-setting,.color-picker-section";
+ function run(){const query=input.value.trim().toLocaleLowerCase();let matches=0,firstPanel=null;
+  document.querySelectorAll(selector).forEach(item=>{const show=!query||(item.textContent||"").toLocaleLowerCase().includes(query);item.hidden=!show;if(show&&query){matches++;firstPanel=item.closest("[data-settings-panel]")||firstPanel;}});
+  if(query&&firstPanel)tabs.find(tab=>tab.dataset.settingsTab===firstPanel.dataset.settingsPanel)?.click();
+  status.textContent=query?(matches?matches+" MATCHING SETTINGS · CLEAR SEARCH TO SHOW EVERYTHING":"NO SETTINGS MATCH THAT SEARCH"):"BROWSE ALL CONFIGURATION OPTIONS";}
+ input.addEventListener("input",run);
+ document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&$("settings-overlay")?.open){event.preventDefault();input.focus();input.select();}});
+ $("settings-overlay")?.addEventListener("close",()=>{input.value="";run();});
 })();
