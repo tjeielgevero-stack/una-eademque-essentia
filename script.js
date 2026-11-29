@@ -326,7 +326,7 @@ const $=id=>document.getElementById(id);
  if(!["recent","name","oldest"].includes(saved.archiveSort))saved.archiveSort=defaults.archiveSort;
  if(!validModes.includes(saved.lastCreationMode))saved.lastCreationMode=defaults.lastCreationMode;
  const controls=[...document.querySelectorAll("[data-interface-pref]")],root=document.documentElement;
- const styleSelect=$("site-style-select"),styleKey="uee_site_style_v1",styleNames=["monochrome","crimson","verdant","azure","violet","amber","rose","obsidian","terminal","ivory"];
+ const styleSelect=$("site-style-select"),styleKey="uee_site_style_v1",styleNames=["monochrome","crimson","verdant","azure","violet","amber","rose","obsidian","terminal","ivory","acetinium"];
  let siteStyle="monochrome";try{const stored=localStorage.getItem(styleKey);if(styleNames.includes(stored))siteStyle=stored;}catch{}
  function applySiteStyle(){["--accent","--accent-rgb","--accent-strong","--accent-text"].forEach(name=>root.style.removeProperty(name));root.dataset.siteStyle=siteStyle;if(styleSelect)styleSelect.value=siteStyle;}
  styleSelect?.addEventListener("change",()=>{siteStyle=styleNames.includes(styleSelect.value)?styleSelect.value:"monochrome";try{localStorage.setItem(styleKey,siteStyle);}catch{}applySiteStyle();});
