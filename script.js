@@ -1367,7 +1367,7 @@ function applyEssentiaMainTitle(){
   heading.innerHTML="UNA EADEMQUE<br><span>ESSENTIA</span>";
   heading.setAttribute("aria-label","Una Eademque Essentia");
  }
- document.title="Una Eademque Essentia";
+ document.title="✦ Una Eademque Essentia ✦";
 }
 function unlockEssentiaMainTitle(){
  try{localStorage.setItem(ESSENTIA_TITLE_STORAGE_KEY,"true");}catch{}
