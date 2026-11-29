@@ -1,10 +1,11 @@
-const CACHE_NAME = "uee-app-shell-v33";
+const CACHE_NAME = "uee-app-shell-v34";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=20261129-v222",
+  "./style.css?v=20261129-v230",
   "./data.js",
-  "./script.js?v=20261129-v222",
+  "./script.js?v=20261129-v230",
+  "./archive-studio.js?v=20261129-v230",
   "./multiplayer.js?v=20261128-v101",
   "./lore-book.js?v=20261129-lore2",
   "./manifest.webmanifest",

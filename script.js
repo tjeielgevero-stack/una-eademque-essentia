@@ -424,7 +424,7 @@ const SEPHRUS_CANONICAL_PERSONALITY="Aloof, composed, observant, analytical, pra
 function isSephrusAztiluthName(name){return String(name??"").trim().toLowerCase().replace(/\s+/g," ")==="sephrus aztiluth";}
 const OC_STORAGE_KEY="uee_oc_archive_v1";
 function readOcArchive(){try{const x=JSON.parse(localStorage.getItem(OC_STORAGE_KEY)||"[]");return Array.isArray(x)?x:[];}catch{return [];}}
-function writeOcArchive(x){try{localStorage.setItem(OC_STORAGE_KEY,JSON.stringify(x));}catch{}}
+function writeOcArchive(x){try{localStorage.setItem(OC_STORAGE_KEY,JSON.stringify(x));return true;}catch{return false;}}
 
 function profileAnswerText(value){
  if(value==null)return "";
@@ -944,6 +944,7 @@ function renderOcHistory(){
   return haystack.includes(search);
  });
  filtered.sort((a,b)=>{
+  if(Boolean(a.pinned)!==Boolean(b.pinned))return Number(Boolean(b.pinned))-Number(Boolean(a.pinned));
   if(sort==="name")return String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"});
   const aTime=new Date(a.updatedAt||0).getTime(),bTime=new Date(b.updatedAt||0).getTime();
   return sort==="oldest"?aTime-bTime:bTime-aTime;
@@ -968,13 +969,15 @@ function renderOcHistory(){
    const meta=document.createElement("small");
    meta.textContent=(r.mode==="complex"?"COMPLEX":r.mode==="advanced"?"ADVANCED":r.mode==="laziness"?"LAZINESS":"SIMPLE")+" CREATION · UPDATED "+new Date(r.updatedAt||Date.now()).toLocaleDateString();
    info.append(name,meta);
+   if(r.pinned){const pin=document.createElement("small");pin.className="oc-history-pin";pin.textContent="★ PINNED";info.append(pin);}
+   if(Array.isArray(r.tags)&&r.tags.length){const tags=document.createElement("small");tags.className="oc-history-tags";tags.textContent="COLLECTIONS · "+r.tags.join(" · ");info.append(tags);}
    const actions=document.createElement("div");actions.className="oc-history-actions";
    const edit=document.createElement("button");edit.type="button";edit.className="secondary-button";edit.textContent="CUSTOMIZE";edit.onclick=()=>loadOcRecord(r.id);
    const del=document.createElement("button");del.type="button";del.className="text-button";del.textContent="DELETE";
    del.onclick=()=>{
     const confirmDelete=window.ueeReadPreference?.("confirmDelete",true)!==false;
     if(confirmDelete&&!confirm("Delete "+(r.name||"this character")+" from this device?"))return;
-    writeOcArchive(readOcArchive().filter(x=>x.id!==r.id));renderOcHistory();
+    const remaining=readOcArchive().filter(x=>x.id!==r.id);remaining.forEach(record=>{record.connections=Array.isArray(record.connections)?record.connections.filter(link=>String(link.targetId||"")!==String(r.id)):[];});writeOcArchive(remaining);renderOcHistory();
    };
    const copy=document.createElement("button");copy.type="button";copy.className="text-button";copy.textContent="COPY DOSSIER";
    copy.onclick=async()=>{
@@ -988,6 +991,7 @@ function renderOcHistory(){
  draw(list,general,false);draw(sephrusList,sephrus,true);
 }
 window.ueeRefreshOcArchive=renderOcHistory;
+window.ueeArchiveApi=Object.freeze({read:readOcArchive,write:(records)=>{const saved=writeOcArchive(records);if(saved)renderOcHistory();return saved;},refresh:renderOcHistory,edit:loadOcRecord,format:(record)=>record?.aiGenerated&&record?.profileSummary?String(record.profileSummary):formatCharacterDossier(record?.name||"Unnamed Variant",record?.mode||"simple",record?.answers||{})});
 (function setupOcArchiveControls(){
  const search=$("oc-archive-search"),mode=$("oc-archive-mode"),sort=$("oc-archive-sort"),clear=$("oc-archive-clear");
  if(!search||!mode||!sort)return;
@@ -1029,10 +1033,10 @@ window.ueeRefreshOcArchive=renderOcHistory;
     if(fingerprints.has(fingerprint)){duplicates++;return;}
     let id=String(record.id||"");if(!id||ids.has(id))id="oc_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
     const updatedAt=record.updatedAt&&Number.isFinite(Date.parse(record.updatedAt))?record.updatedAt:new Date().toISOString();
-    merged.push({id,name,mode,answers,profileSummary:record.aiGenerated&&typeof record.profileSummary==="string"&&record.profileSummary.trim()?record.profileSummary:formatCharacterDossier(name,mode,answers),aiGenerated:Boolean(record.aiGenerated),updatedAt});
+    merged.push({id,name,mode,answers,profileSummary:record.aiGenerated&&typeof record.profileSummary==="string"&&record.profileSummary.trim()?record.profileSummary:formatCharacterDossier(name,mode,answers),aiGenerated:Boolean(record.aiGenerated),updatedAt,pinned:Boolean(record.pinned),tags:Array.isArray(record.tags)?[...new Map(record.tags.map(tag=>String(tag||"").trim().slice(0,32)).filter(Boolean).map(tag=>[tag.toLocaleLowerCase(),tag])).values()].slice(0,12):[],chronicle:Array.isArray(record.chronicle)?record.chronicle.filter(item=>item&&typeof item==="object"&&typeof item.title==="string").slice(0,100).map(item=>({id:String(item.id||"").slice(0,100),date:String(item.date||"").slice(0,10),title:String(item.title||"").slice(0,120),detail:String(item.detail||"").slice(0,2000)})):[],connections:Array.isArray(record.connections)?record.connections.filter(item=>item&&typeof item==="object"&&typeof item.targetId==="string").slice(0,200).map(item=>({id:String(item.id||"").slice(0,100),targetId:String(item.targetId||"").slice(0,140),targetName:String(item.targetName||"").slice(0,120),type:String(item.type||"Connection").slice(0,60),note:String(item.note||"").slice(0,800),createdAt:String(item.createdAt||"").slice(0,40)})):[]});
     ids.add(id);fingerprints.add(fingerprint);imported++;
    });
-   writeOcArchive(merged);renderOcHistory();
+   if(!writeOcArchive(merged))throw new Error("The archive could not be saved. Free some browser storage space and try again.");renderOcHistory();
    setStatus("IMPORT COMPLETE · "+imported+" ADDED · "+duplicates+" EXACT DUPLICATE(S) SKIPPED.");
   }catch(error){setStatus("IMPORT FAILED · "+(error&&error.message?error.message:"INVALID BACKUP FILE"));}
  });
