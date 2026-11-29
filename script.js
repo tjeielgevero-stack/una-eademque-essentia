@@ -944,6 +944,7 @@ function renderOcHistory(){
   return haystack.includes(search);
  });
  filtered.sort((a,b)=>{
+  if(Boolean(a.pinned)!==Boolean(b.pinned))return Number(Boolean(b.pinned))-Number(Boolean(a.pinned));
   if(sort==="name")return String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"});
   const aTime=new Date(a.updatedAt||0).getTime(),bTime=new Date(b.updatedAt||0).getTime();
   return sort==="oldest"?aTime-bTime:bTime-aTime;
