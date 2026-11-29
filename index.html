@@ -15,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="./app-icon.svg">
   <link rel="apple-touch-icon" href="./app-icon.svg">
   <script>if (window.__TAURI_INTERNALS__ || window.location.protocol === "tauri:" || /tauri\.localhost$/i.test(window.location.hostname)) document.documentElement.classList.add("tauri-app");</script>
-  <link rel="stylesheet" href="style.css?v=20261129-v230">
+  <link rel="stylesheet" href="style.css?v=20261130-v231">
 </head>
 <body>
   <div id="visual-effects-layer" class="visual-effects-layer" aria-hidden="true">
@@ -218,10 +218,19 @@
   <dialog id="update-log-overlay" class="update-log-overlay" aria-labelledby="update-log-dialog-title">
     <div class="update-log-dialog-shell">
       <div class="update-log-dialog-header">
-        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–018</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
+        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–019</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
         <button id="update-log-close" class="settings-close" type="button" aria-label="Close update history">×</button>
       </div>
       <section class="update-log update-log-dialog-content" aria-label="Chronological website update history">
+        <div class="update-log-entry">
+          <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 019</p><h2 id="update-log-title-v302">ACETINIUM EXOSKELETON STYLE 3.0.2</h2></div><span class="update-log-version">VERSION 3.0.2</span></div>
+          <p class="update-log-intro">A new global website appearance inspired by Sephrus's fully manifested exoskeletal armor.</p>
+          <ul class="update-log-list">
+            <li><strong>Acetinium Exoskeleton</strong><span>Added an eleventh selectable website style with obsidian-black surfaces, graphite panels, cold silver text, and restrained turquoise accents.</span></li>
+            <li><strong>Persistent style selection</strong><span>The new style uses the existing local style preference and remains selected after refreshing the website.</span></li>
+            <li><strong>Responsive style picker</strong><span>Expanded the swatch layout to accommodate the additional theme on desktop and mobile.</span></li>
+          </ul>
+        </div>
         <div class="update-log-entry">
           <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 018</p><h2 id="update-log-title-v301">STARLIT TAB UPDATE 3.0.1</h2></div><span class="update-log-version">VERSION 3.0.1</span></div>
           <p class="update-log-intro">A small visual refinement to give the browser tab a little more character.</p>
@@ -465,7 +474,7 @@
         <button id="settings-tab-creator" class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-creator" tabindex="-1" data-settings-tab="creator">CREATOR & ARCHIVE</button>
       </div>
       <section id="settings-appearance" class="settings-tab-panel" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-panel="appearance">
-      <section class="site-style-setting settings-searchable" aria-labelledby="site-style-title"><div class="effects-heading"><div><span class="effects-overline">GLOBAL PRESENTATION</span><h3 id="site-style-title">WEBSITE STYLE</h3></div><span class="effects-count">10 THEMES</span></div><p class="effects-description">Change the visual identity of the entire archive. Your selected style is saved on this device.</p><label class="site-style-select-label" for="site-style-select">CHOOSE A COMPLETE WEBSITE STYLE<select id="site-style-select"><option value="monochrome">01 · Monochrome Editorial</option><option value="crimson">02 · Crimson Archive</option><option value="verdant">03 · Verdant Glass</option><option value="azure">04 · Azure Nocturne</option><option value="violet">05 · Violet Reverie</option><option value="amber">06 · Amber Manuscript</option><option value="rose">07 · Roseate Dusk</option><option value="obsidian">08 · Obsidian Gold</option><option value="terminal">09 · Terminal Green</option><option value="ivory">10 · Ivory Library</option></select></label><div class="site-style-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small>Styles change the interface palette, borders, panels, and atmosphere without changing character records.</small></section>
+      <section class="site-style-setting settings-searchable" aria-labelledby="site-style-title"><div class="effects-heading"><div><span class="effects-overline">GLOBAL PRESENTATION</span><h3 id="site-style-title">WEBSITE STYLE</h3></div><span class="effects-count">11 THEMES</span></div><p class="effects-description">Change the visual identity of the entire archive. Your selected style is saved on this device.</p><label class="site-style-select-label" for="site-style-select">CHOOSE A COMPLETE WEBSITE STYLE<select id="site-style-select"><option value="monochrome">01 · Monochrome Editorial</option><option value="crimson">02 · Crimson Archive</option><option value="verdant">03 · Verdant Glass</option><option value="azure">04 · Azure Nocturne</option><option value="violet">05 · Violet Reverie</option><option value="amber">06 · Amber Manuscript</option><option value="rose">07 · Roseate Dusk</option><option value="obsidian">08 · Obsidian Gold</option><option value="terminal">09 · Terminal Green</option><option value="ivory">10 · Ivory Library</option><option value="acetinium">11 · Acetinium Exoskeleton</option></select></label><div class="site-style-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small>Styles change the interface palette, borders, panels, and atmosphere without changing character records.</small></section>
       <div class="ambient-music-setting">
         <div class="ambient-music-copy"><strong>AMBIENT ARCHIVE MUSIC</strong><span>A livelier original soundtrack with layered melodies and a gentle pulse.</span><small id="ambient-music-status" aria-live="polite">AMBIENT MUSIC OFF</small></div>
         <label class="ambient-music-switch" for="ambient-music-toggle"><input id="ambient-music-toggle" type="checkbox"><span class="ambient-music-track" aria-hidden="true"></span><span class="sr-only">Enable ambient music</span></label>
@@ -911,7 +920,7 @@
   </footer>
   <div class="ornament ornament-bottom" aria-hidden="true">✦ ───────────────────────── ✦</div>
   <script src="data.js"></script>
-  <script src="script.js?v=20261129-v231"></script>
+  <script src="script.js?v=20261130-v232"></script>
   <script src="archive-studio.js?v=20261129-v230"></script>
   <script src="multiplayer.js?v=20261128-v101"></script>
   <script src="lore-book.js?v=20261129-lore2"></script>
