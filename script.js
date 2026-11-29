@@ -1222,14 +1222,50 @@ function addOptionFollowups(questions){
  });
  return expanded;
 }
+// Expand every active selectable question while preserving its original options.
+const QUESTION_OPTION_EXPANSIONS=[
+[/PERSONALITY|TEMPERAMENT/i,["Adaptable and situational","Guarded but observant","Earnest and straightforward","Diplomatic and tactful","Competitive and driven","Hesitant and self-questioning","Idealistic but pragmatic","Affectionate in private","Formal and meticulously mannered","Independent-minded","Inconsistent under stress","Quietly humorous","Methodical and deliberate","Restless and easily distracted","Emotionally perceptive","Stubborn once committed"]],
+[/SETTING|TIMELINE|ERA/i,["During a transitional period between major events","Several years before the main story","Several years after the main story","A period of institutional instability","A period of relative normalcy","A parallel timeline with familiar historical events","A timeline where one pivotal event unfolded differently","A period deliberately left ambiguous"]],
+[/GEOGRAPHY|ORIGIN|DISTRICT|NEST|BACKSTREET/i,["A boundary area between two distinct regions","A small settlement outside major population centers","A frequently changing temporary residence","A place they consider home despite not being born there","Multiple places; they moved frequently","A location deliberately kept undisclosed","A place they remember differently from how it exists now"]],
+[/HISTORY|SOCIAL POSITION|UPBRINGING|FAMILY|EDUCATION|AUGMENTATION/i,["A self-directed path with no single mentor","A mixture of formal and informal instruction","Learned primarily through observation","Shaped by several unrelated households","Raised between contrasting social environments","A formative period spent largely alone","A background they actively conceal","A background they only partially understand"]],
+[/PROFESSION|AFFILIATION|FIXER|ASSOCIATION|SYNDICATE|WING|WORKSHOP|OFFICE|REPUTATION|SPECIALTY/i,["Independent, with occasional organizational contracts","Formerly affiliated; now fully independent","Affiliated but rarely participates in its operations","A provisional or temporary appointment","A specialist whose role crosses several departments","A role created specifically for this individual","A position whose formal title differs from daily duties","A discreet support role rather than a public-facing one","A reputation limited to a particular district","A reputation that varies sharply between groups"]],
+[/SKILLS|COMBAT|WEAPON|FIGHTING|STATUS|PASSIVE|ABILITY/i,["A highly adaptive approach that changes with circumstances","A defensive and counter-focused approach","A support-oriented approach that prioritizes allies","A technical approach built around timing and precision","A resource-management approach","A deliberately unconventional personal method","A style that prioritizes control of the situation","A style that avoids unnecessary escalation","A style with a significant personal drawback"]],
+[/E.G.O.|EGO|DISTORTION|MANIFESTATION/i,["A manifestation shaped by an unresolved contradiction","A manifestation tied to a long-held conviction","A manifestation that changes as their self-understanding changes","A restrained manifestation with subtle visual signs","A fragmented or incomplete manifestation","A manifestation they do not fully understand","A manifestation they actively choose not to use","A manifestation whose appearance differs between observers"]],
+[/RELATIONSHIP|CONNECTION|CONTACT|ALLY|RIVAL/i,["A relationship maintained mostly through written messages","A bond formed through shared responsibility","A connection built on mutual disagreement","A relationship that changes between trust and distance","An unresolved connection from an earlier period","A relationship neither person has clearly defined","A bond known only to a small circle","A connection that exists despite little direct contact"]],
+[/PREFERENCE|PERSONAL DETAILS|LIKES|DISLIKES/i,["Quiet creative hobbies and private projects","Learning unfamiliar skills","Preserving memories and personal keepsakes","Exploring unfamiliar places at an unhurried pace","Small rituals and familiar routines","Unplanned experiences and spontaneity","Practical acts of care","Solitude balanced with occasional company","Orderly surroundings and clear expectations","Unusual ideas and unconventional art"]],
+[/EMOTIONAL|ANGUISH|BURDEN|AFTERMATH/i,["A quiet uncertainty they rarely discuss","A changed relationship with a once-familiar place","Difficulty accepting help despite needing it","A lingering sense of unfinished business","A fear of repeating an old mistake","A source of comfort that emerged afterward","A new boundary they learned to maintain","A hope they have not entirely abandoned"]],
+[/IDENTITY|NAME|TITLE|RACE|GENDER|PRONOUN/i,["Uses different names in different contexts","A title given by someone they respect","A title they reject despite others using it","An identity they keep deliberately private","A designation used only by one organization","A name chosen later in life","A name whose original meaning has been lost"]],
+[/.*/,["A combination of several listed circumstances","Varies depending on the situation","Changed significantly over time","Known only to a select few","A personal interpretation not covered above","Intentionally left ambiguous","Other / custom answer"]]
+];
+function expandQuestionOptions(question,options){
+ if(!Array.isArray(options)||!options.length)return options;
+ const additions=[];
+ const context=String(question.category||"")+" "+String(question.title||"");
+ for(const [pattern,items] of QUESTION_OPTION_EXPANSIONS)if(pattern.test(context))additions.push(...items);
+ const seen=new Set(options.map(x=>String(x).trim().toLowerCase()));
+ const result=options.slice();
+ for(const item of additions){const key=item.trim().toLowerCase();if(!seen.has(key)){seen.add(key);result.push(item);}}
+ return result;
+}
+function expandQuestionnaireOptions(questions){
+ return questions.map(question=>{
+  if(!question||!question.options)return question;
+  if(typeof question.options==="function"){
+   const original=question.options;
+   return {...question,options:answerValues=>expandQuestionOptions(question,original(answerValues))};
+  }
+  return {...question,options:expandQuestionOptions(question,question.options)};
+ });
+}
 function activeQuestions(){
- if(creationMode==="laziness")return [...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS];
+ if(creationMode==="laziness")return expandQuestionnaireOptions([...IDENTITY_QUESTIONS,...LAZINESS_QUESTIONS]);
  const base=creationMode==="complex"?COMPLEX_QUESTIONS:creationMode==="advanced"?[...QUESTIONS,...ADVANCED_QUESTIONS]:QUESTIONS;
  const combat=creationMode==="complex"?[]:COMBAT_PROFILE_QUESTIONS;
  const narrativeQuestions=[EMOTIONAL_BURDEN_QUESTION];
   if(creationMode==="advanced"||creationMode==="complex")narrativeQuestions.push(EMOTIONAL_AFTERMATH_QUESTION);
   const questions=[...IDENTITY_QUESTIONS,...base,...narrativeQuestions,...combat,WEAPON_QUESTION,...DOSSIER_QUESTIONS,...PREFERENCE_QUESTIONS];
- return creationMode==="simple"?questions:addOptionFollowups(questions);
+ const expandedQuestions=expandQuestionnaireOptions(questions);
+ return creationMode==="simple"?expandedQuestions:addOptionFollowups(expandedQuestions);
 }
 function values(){const v={};for(const q of activeQuestions())if(answers[q.id])v[q.id]=answers[q.id].value;return v;}
 function visible(){return activeQuestions().filter(q=>!q.showIf||q.showIf(values()));}
