@@ -15,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="./app-icon.svg">
   <link rel="apple-touch-icon" href="./app-icon.svg">
   <script>if (window.__TAURI_INTERNALS__ || window.location.protocol === "tauri:" || /tauri\.localhost$/i.test(window.location.hostname)) document.documentElement.classList.add("tauri-app");</script>
-  <link rel="stylesheet" href="style.css?v=20261129-v210">
+  <link rel="stylesheet" href="style.css?v=20261129-v230">
 </head>
 <body>
   <div id="visual-effects-layer" class="visual-effects-layer" aria-hidden="true">
@@ -218,10 +218,25 @@
   <dialog id="update-log-overlay" class="update-log-overlay" aria-labelledby="update-log-dialog-title">
     <div class="update-log-dialog-shell">
       <div class="update-log-dialog-header">
-        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–015</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
+        <div><p class="eyebrow">ARCHIVE CHANGE RECORD / 001–017</p><h2 id="update-log-dialog-title">UPDATE HISTORY</h2><p>THE COMPLETE RECORDED WEBSITE RELEASE HISTORY · FROM VERSION 1.0.0 ONWARD</p></div>
         <button id="update-log-close" class="settings-close" type="button" aria-label="Close update history">×</button>
       </div>
       <section class="update-log update-log-dialog-content" aria-label="Chronological website update history">
+        <div class="update-log-entry">
+          <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 017</p><h2 id="update-log-title-v300">THE HUGE VIBECODED UPDATE 3.0.0</h2></div><span class="update-log-version">VERSION 3.0.0</span></div>
+          <p class="update-log-intro">A major expansion of the website archive, focused on organizing, preserving, and exploring an ever-growing collection of Mirror World characters.</p>
+          <ul class="update-log-list">
+            <li><strong>Archive Studio</strong><span>A dedicated workspace for managing saved characters without replacing the existing archive or creator.</span></li>
+            <li><strong>Collections and pinned records</strong><span>Organize characters with custom tags, browse collection directories, and keep important variants at the top of your archive.</span></li>
+            <li><strong>Character Chronicle</strong><span>Build an individual timeline for each character with dated events, titles, and detailed notes.</span></li>
+            <li><strong>Inter-variant connections</strong><span>Register relationships between saved characters, including allies, rivals, family, mentors, colleagues, and Mirror World counterparts.</span></li>
+            <li><strong>Side-by-side dossier comparison</strong><span>Compare up to three character dossiers with fields aligned by their section labels.</span></li>
+            <li><strong>Batch archive tools</strong><span>Select multiple records to compare, export, pin, or delete them in one operation. Individual dossiers can also be downloaded or copied.</span></li>
+            <li><strong>Backup compatibility improvements</strong><span>Archive imports now preserve collections, pin states, chronicle entries, and relationship metadata instead of dropping those additions.</span></li>
+            <li><strong>Storage and integrity improvements</strong><span>Archive writes report storage failures to new tools, and imports verify local storage accepted the merged archive before reporting success.</span></li>
+            <li><strong>Existing systems retained</strong><span>The creator modes, questionnaire options, naming engine, lore book, settings, visual effects, archive backup flow, and Mirror Arena remain in place.</span></li>
+          </ul>
+        </div>
         <div class="update-log-entry">
           <div class="update-log-heading"><div><p class="eyebrow">ARCHIVE CHANGE RECORD / 016</p><h2 id="update-log-title-v270">EXPANSION UPDATE 2.7.0</h2></div><span class="update-log-version">VERSION 2.7.0</span></div>
           <p class="update-log-intro">A questionnaire-wide expansion that adds meaningful choices to every selectable question across all character creation modes.</p>
@@ -368,6 +383,25 @@
           </ul>
         </div>
       </section>
+    </div>
+  </dialog>
+
+
+  <dialog id="archive-studio-overlay" class="archive-studio-overlay" aria-labelledby="archive-studio-title">
+    <div class="archive-studio-shell">
+      <header class="archive-studio-header"><div><p class="eyebrow">UNA EADEMQUE ESSENTIA / RECORD MANAGEMENT</p><h2 id="archive-studio-title">ARCHIVE STUDIO</h2><p>Organize saved variants, preserve their histories, and map the connections between them.</p></div><button id="archive-studio-close" class="settings-close" type="button" aria-label="Close Archive Studio">×</button></header>
+      <nav class="archive-studio-tabs" role="tablist" aria-label="Archive Studio sections"><button type="button" class="active" role="tab" aria-selected="true" data-archive-tab="overview">OVERVIEW</button><button type="button" role="tab" aria-selected="false" data-archive-tab="collections">COLLECTIONS</button><button type="button" role="tab" aria-selected="false" data-archive-tab="chronicle">CHRONICLE</button><button type="button" role="tab" aria-selected="false" data-archive-tab="connections">CONNECTIONS</button><button type="button" role="tab" aria-selected="false" data-archive-tab="compare">COMPARE</button></nav>
+      <p id="archive-studio-status" class="archive-studio-status" role="status" aria-live="polite">ARCHIVE READY.</p>
+      <section class="archive-studio-panel" data-archive-panel="overview" role="tabpanel">
+        <div id="archive-studio-metrics" class="archive-studio-metrics"></div><div class="archive-studio-section-heading"><div><p class="eyebrow">RECORD DIRECTORY</p><h3>YOUR MIRROR WORLDS</h3></div><span id="archive-studio-visible-count"></span></div>
+        <div class="archive-studio-filters"><label>SEARCH RECORDS<input id="archive-studio-search" type="search" placeholder="Name, title, dossier, or collection…" autocomplete="off"></label><label>CREATION MODE<select id="archive-studio-mode"><option value="all">ALL MODES</option><option value="simple">SIMPLE</option><option value="advanced">ADVANCED</option><option value="complex">COMPLEX</option><option value="laziness">LAZINESS</option></select></label><label>COLLECTION<select id="archive-studio-tag-filter"><option value="all">ALL COLLECTIONS</option></select></label></div>
+        <div class="archive-studio-bulkbar"><label class="archive-studio-check"><input id="archive-studio-select-visible" type="checkbox"><span>SELECT VISIBLE</span></label><span id="archive-studio-selected-count">0 SELECTED</span><div class="archive-studio-bulk-actions"><button id="archive-studio-compare-selected" type="button">COMPARE</button><button id="archive-studio-export-selected" type="button">EXPORT SELECTED</button><button id="archive-studio-pin-selected" type="button">PIN SELECTED</button><button id="archive-studio-delete-selected" type="button">DELETE SELECTED</button><button id="archive-studio-clear-selection" type="button">CLEAR</button></div></div><div id="archive-studio-records" class="archive-studio-records"></div>
+      </section>
+      <section class="archive-studio-panel" data-archive-panel="collections" role="tabpanel" hidden><div class="archive-studio-section-heading"><div><p class="eyebrow">PERSONAL CLASSIFICATION</p><h3>COLLECTIONS & TAGS</h3></div></div><p class="archive-studio-copy">Create labels for factions, timelines, projects, alternate universes, or any category you need. Labels stay attached to records and travel with archive backups.</p><div class="archive-studio-form-grid"><label>CHARACTER<select id="archive-collection-record"></select></label><label>COLLECTION TAGS<input id="archive-collection-tags" type="text" maxlength="360" placeholder="e.g. Mirror World A, Main Cast, Draft"></label></div><p class="archive-studio-hint">Separate labels with commas. Up to 12 labels per character, 32 characters each.</p><button id="archive-collection-save" class="primary-button" type="button">SAVE COLLECTIONS</button><div class="archive-studio-section-heading archive-studio-subheading"><div><p class="eyebrow">AVAILABLE LABELS</p><h3>COLLECTION DIRECTORY</h3></div></div><div id="archive-collection-directory" class="archive-collection-directory"></div></section>
+      <section class="archive-studio-panel" data-archive-panel="chronicle" role="tabpanel" hidden><div class="archive-studio-section-heading"><div><p class="eyebrow">PERSONAL HISTORY / EVENT REGISTER</p><h3>CHARACTER CHRONICLE</h3></div></div><p class="archive-studio-copy">Record turning points, important meetings, major decisions, and other moments in a character's life. Entries are stored with that character's archive record.</p><label class="archive-studio-wide-label">CHARACTER<select id="archive-chronicle-record"></select></label><form id="archive-chronicle-form" class="archive-studio-entry-form"><label>EVENT DATE<input id="archive-chronicle-date" type="date" required></label><label>EVENT TITLE<input id="archive-chronicle-title" type="text" maxlength="120" placeholder="A turning point…" required></label><label class="archive-studio-detail-label">DETAILS<textarea id="archive-chronicle-detail" rows="3" maxlength="2000" placeholder="What happened, and why does it matter?"></textarea></label><button class="primary-button" type="submit">ADD CHRONICLE ENTRY</button></form><div id="archive-chronicle-list" class="archive-chronicle-list"></div></section>
+      <section class="archive-studio-panel" data-archive-panel="connections" role="tabpanel" hidden><div class="archive-studio-section-heading"><div><p class="eyebrow">RELATIONSHIP REGISTER</p><h3>INTER-VARIANT CONNECTIONS</h3></div></div><p class="archive-studio-copy">Link saved characters as allies, rivals, relatives, mentors, colleagues, or Mirror World counterparts. A connection is recorded on both character profiles.</p><div class="archive-studio-form-grid archive-connection-form"><label>FIRST CHARACTER<select id="archive-connection-from"></select></label><label>CONNECTED CHARACTER<select id="archive-connection-to"></select></label><label>RELATIONSHIP<select id="archive-connection-type"><option>Ally</option><option>Rival</option><option>Friend</option><option>Family</option><option>Mentor</option><option>Apprentice</option><option>Colleague</option><option>Client</option><option>Former Associate</option><option>Mirror Counterpart</option><option>Custom Connection</option></select></label><label>CONTEXT<input id="archive-connection-note" type="text" maxlength="800" placeholder="Optional relationship context"></label></div><button id="archive-connection-add" class="primary-button" type="button">REGISTER CONNECTION</button><div class="archive-studio-section-heading archive-studio-subheading"><div><p class="eyebrow">CONNECTED RECORDS</p><h3>RELATIONSHIP INDEX</h3></div><span id="archive-connection-count"></span></div><div id="archive-connection-list" class="archive-connection-list"></div></section>
+      <section class="archive-studio-panel" data-archive-panel="compare" role="tabpanel" hidden><div class="archive-studio-section-heading"><div><p class="eyebrow">MIRROR-WORLD ANALYSIS</p><h3>CHARACTER COMPARISON</h3></div></div><p class="archive-studio-copy">Compare up to three saved dossiers side by side. Fields are aligned by their labels, making differences easier to spot.</p><div class="archive-studio-compare-selects"><label>RECORD ONE<select id="archive-compare-one"></select></label><label>RECORD TWO<select id="archive-compare-two"></select></label><label>RECORD THREE<select id="archive-compare-three"><option value="">NONE</option></select></label></div><button id="archive-compare-run" class="primary-button" type="button">COMPARE DOSSIERS</button><div id="archive-compare-output" class="archive-compare-output"></div></section>
+      <footer class="archive-studio-footer"><span>LOCAL ARCHIVE · SAVED ON THIS DEVICE</span><button id="archive-studio-done" class="secondary-button" type="button">CLOSE STUDIO ✓</button></footer>
     </div>
   </dialog>
 
@@ -676,7 +710,7 @@
       </div>
       <div class="hero-details"><span>INFINITE MIRROR WORLDS</span><span>✦</span><span>ONE SHARED ESSENCE</span></div>
       
-      <section class="oc-archive" aria-labelledby="oc-archive-title"><div class="oc-archive-heading"><div><p class="eyebrow">LOCAL CHARACTER ARCHIVE</p><h2 id="oc-archive-title">YOUR OCs</h2></div><span id="oc-count" class="effects-count">0 SAVED</span></div><p class="oc-archive-note">Completed characters are saved on this device. Reopen a record to customize it, or remove it from your archive. Export a backup to keep a copy or merge one from another device.</p>
+      <section class="oc-archive" aria-labelledby="oc-archive-title"><div class="oc-archive-heading"><div><p class="eyebrow">LOCAL CHARACTER ARCHIVE</p><h2 id="oc-archive-title">YOUR OCs</h2></div><span id="oc-count" class="effects-count">0 SAVED</span><button id="archive-studio-open" class="archive-studio-open" type="button">OPEN ARCHIVE STUDIO ↗</button></div><p class="oc-archive-note">Completed characters are saved on this device. Reopen a record to customize it, or remove it from your archive. Export a backup to keep a copy or merge one from another device.</p>
         <div class="oc-archive-tools" role="search" aria-label="Search saved characters">
           <label for="oc-archive-search">SEARCH RECORDS<input id="oc-archive-search" type="search" placeholder="Search names, titles, or dossier text..." autocomplete="off"></label>
           <label for="oc-archive-mode">CREATION MODE<select id="oc-archive-mode"><option value="all">ALL MODES</option><option value="simple">SIMPLE</option><option value="advanced">ADVANCED</option><option value="complex">COMPLEX</option><option value="laziness">LAZINESS</option></select></label>
@@ -868,7 +902,8 @@
   </footer>
   <div class="ornament ornament-bottom" aria-hidden="true">✦ ───────────────────────── ✦</div>
   <script src="data.js"></script>
-  <script src="script.js?v=20261129-v221"></script>
+  <script src="script.js?v=20261129-v230"></script>
+  <script src="archive-studio.js?v=20261129-v230"></script>
   <script src="multiplayer.js?v=20261128-v101"></script>
   <script src="lore-book.js?v=20261129-lore2"></script>
   <script>
