@@ -316,7 +316,7 @@ const $=id=>document.getElementById(id);
 // Local accessibility, performance, and creator workflow preferences.
 (function setupInterfacePreferences(){
  const storageKey="uee_interface_preferences_v1";
- const defaults={reduceMotion:false,lowPerformance:false,highContrast:false,largeText:false,compactLayout:false,showHints:true,confirmDelete:true,rememberMode:true,archiveSort:"recent",lastCreationMode:"simple",stickyHeader:false,wideLayout:false,serifHeadings:false,quietLabels:false,emphasizeBorders:false,flatPanels:false,dimBackground:false,underlineLinks:false,strongFocus:false,hideOrnaments:false,subtleHover:false,readingWidth:false,monoNumbers:false,naturalImages:false,cardDepth:false,autoSaveDrafts:false,restoreSettingsTab:false,showRecordCounts:true,confirmRegenerate:false,keepCreatorContext:false,showEmptySections:false,highlightNewRecords:true,copyFeedback:true,rememberArchiveSearch:false,expandProfilePreviews:false};
+ const defaults={reduceMotion:false,lowPerformance:false,highContrast:false,largeText:false,compactLayout:false,showHints:true,confirmDelete:true,rememberMode:true,archiveSort:"recent",lastCreationMode:"simple",stickyHeader:false,wideLayout:false,serifHeadings:false,quietLabels:false,emphasizeBorders:false,flatPanels:false,dimBackground:false,underlineLinks:false,strongFocus:false,hideOrnaments:false,subtleHover:false,readingWidth:false,monoNumbers:false,naturalImages:false,cardDepth:false};
  const validModes=["simple","advanced","complex","laziness"];
  let saved={...defaults};
  try{
@@ -328,7 +328,7 @@ const $=id=>document.getElementById(id);
  const controls=[...document.querySelectorAll("[data-interface-pref]")],root=document.documentElement;
  const styleSelect=$("site-style-select"),styleKey="uee_site_style_v1",styleNames=["monochrome","crimson","verdant","azure","violet","amber","rose","obsidian","terminal","ivory"];
  let siteStyle="monochrome";try{const stored=localStorage.getItem(styleKey);if(styleNames.includes(stored))siteStyle=stored;}catch{}
- function applySiteStyle(){root.dataset.siteStyle=siteStyle;if(styleSelect)styleSelect.value=siteStyle;}
+ function applySiteStyle(){["--accent","--accent-rgb","--accent-strong","--accent-text"].forEach(name=>root.style.removeProperty(name));root.dataset.siteStyle=siteStyle;if(styleSelect)styleSelect.value=siteStyle;}
  styleSelect?.addEventListener("change",()=>{siteStyle=styleNames.includes(styleSelect.value)?styleSelect.value:"monochrome";try{localStorage.setItem(styleKey,siteStyle);}catch{}applySiteStyle();});
  applySiteStyle();
  function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}
