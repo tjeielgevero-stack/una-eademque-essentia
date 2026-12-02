@@ -995,11 +995,13 @@ window.ueeArchiveApi=Object.freeze({read:readOcArchive,write:(records)=>{const s
 (function setupOcArchiveControls(){
  const search=$("oc-archive-search"),mode=$("oc-archive-mode"),sort=$("oc-archive-sort"),clear=$("oc-archive-clear");
  if(!search||!mode||!sort)return;
+ search.value=window.ueeReadPreference?.("archiveSearch","")||"";
+ mode.value=window.ueeReadPreference?.("archiveMode","all")||"all";
  sort.value=window.ueeReadPreference?.("archiveSort","recent")||"recent";
- search.addEventListener("input",renderOcHistory);
- mode.addEventListener("change",renderOcHistory);
+ search.addEventListener("input",()=>{window.ueeSavePreference?.("archiveSearch",search.value);renderOcHistory();});
+ mode.addEventListener("change",()=>{window.ueeSavePreference?.("archiveMode",mode.value);renderOcHistory();});
  sort.addEventListener("change",()=>{window.ueeSavePreference?.("archiveSort",sort.value);renderOcHistory();});
- clear?.addEventListener("click",()=>{search.value="";mode.value="all";sort.value=window.ueeReadPreference?.("archiveSort","recent")||"recent";renderOcHistory();search.focus();});
+ clear?.addEventListener("click",()=>{search.value="";mode.value="all";sort.value=window.ueeReadPreference?.("archiveSort","recent")||"recent";window.ueeSavePreference?.("archiveSearch","");window.ueeSavePreference?.("archiveMode","all");renderOcHistory();search.focus();});
 })();
 (function setupOcArchiveBackup(){
  const exportButton=$("oc-archive-export"),importButton=$("oc-archive-import"),fileInput=$("oc-archive-import-file"),status=$("oc-archive-backup-status");
@@ -1042,7 +1044,7 @@ window.ueeArchiveApi=Object.freeze({read:readOcArchive,write:(records)=>{const s
  });
 })();
 
-function saveCurrentOc(profileSummaryOverride,aiGenerated=false){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:typeof profileSummaryOverride==="string"&&profileSummaryOverride.trim()?profileSummaryOverride:formatCharacterDossier(characterName,creationMode,copied),aiGenerated:Boolean(aiGenerated),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;writeOcArchive(rows);renderOcHistory();}
+function saveCurrentOc(profileSummaryOverride,aiGenerated=false){const rows=readOcArchive();const copied=JSON.parse(JSON.stringify(answers));characterName=normalizeSephrusCharacterName(characterName);const r={id:editingOcId||("oc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),name:characterName,mode:creationMode,answers:copied,profileSummary:typeof profileSummaryOverride==="string"&&profileSummaryOverride.trim()?profileSummaryOverride:formatCharacterDossier(characterName,creationMode,copied),aiGenerated:Boolean(aiGenerated),updatedAt:new Date().toISOString()};const i=rows.findIndex(x=>x.id===r.id);if(i<0)rows.push(r);else rows[i]=r;editingOcId=r.id;const saved=writeOcArchive(rows);if(saved)renderOcHistory();return saved;}
 function loadOcRecord(id){const r=readOcArchive().find(x=>x.id===id);if(!r)return;latestDossierText="";resetSephrusSecretState();editingOcId=r.id;characterName=r.name||"";creationMode=r.mode==="complex"?"complex":r.mode==="advanced"?"advanced":r.mode==="laziness"?"laziness":"simple";answers=r.answers&&typeof r.answers==="object"?JSON.parse(JSON.stringify(r.answers)):{};if(!answers.race)answers.race={choice:"Human",value:"Human",custom:""};syncRaceSelector(profileAnswerText(answers.race.value)||"Human");index=0;$("character-name").value=characterName;render();screen("picker");}
 // Expanded Simple Creation choices. These additions are intentionally broad, optional,
 // and kept separate from Advanced / Complex mode so existing saved answers remain compatible.
@@ -1354,8 +1356,62 @@ function setAnswer(q,choice,value,custom=""){
  if(!unchanged)clearDownstream(q.id);
  answers[q.id]={choice,value,custom};
  pruneHiddenAnswers();
+ saveCreatorDraft();
 }
-function screen(n){if(n==="home"&&document.documentElement.classList.contains("tauri-app")&&typeof window.ueeDesktopShowDashboard==="function"){window.ueeDesktopShowDashboard();return;}["home-screen","name-screen","mode-screen","picker-screen","result-screen","simulator-screen"].forEach(id=>$(id).classList.add("hidden"));const active=$(`${n}-screen`);active.classList.remove("hidden","screen-enter");void active.offsetWidth;active.classList.add("screen-enter");if(n==="home")applyEssentiaMainTitle();window.scrollTo({top:0,behavior:"smooth"});}
+const CREATOR_DRAFT_STORAGE_KEY="uee_creator_draft_v1";
+let creatorDraftSaveTimer=0;
+function creatorDraftPendingInputs(){
+ const fields=[...document.querySelectorAll("#character-name,#custom-race,.picker-main input,.picker-main textarea,.picker-main select")];
+ const pending={};
+ fields.forEach(field=>{
+  if(!field.id)return;
+  pending[field.id]=field.type==="checkbox"?{checked:field.checked}:{value:String(field.value??"")};
+ });
+ return pending;
+}
+function updateCreatorDraftStatus(message){
+ const status=$("creator-draft-status");
+ if(status)status.textContent=message;
+}
+function saveCreatorDraft(pageHint){
+ const pageId=pageHint||document.querySelector(".screen:not(.hidden)")?.id;
+ if(pageId!=="name-screen"&&pageId!=="picker-screen")return false;
+ if(!characterName&&!Object.keys(answers||{}).length)return false;
+ try{
+  const snapshot={
+   version:1,
+   name:String(characterName||""),
+   mode:creationMode,
+   answers:JSON.parse(JSON.stringify(answers||{})),
+   index:Number.isFinite(Number(index))?Math.max(0,Number(index)):0,
+   editingOcId:editingOcId||null,
+   page:pageId==="name-screen"?"name":"picker",
+   pendingInputs:creatorDraftPendingInputs(),
+   savedAt:new Date().toISOString()
+  };
+  localStorage.setItem(CREATOR_DRAFT_STORAGE_KEY,JSON.stringify(snapshot));
+  updateCreatorDraftStatus("DRAFT SAVED LOCALLY · "+new Date(snapshot.savedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+  return true;
+ }catch{
+  updateCreatorDraftStatus("DRAFT COULD NOT BE SAVED · CHECK BROWSER STORAGE");
+  return false;
+ }
+}
+function scheduleCreatorDraftSave(){
+ updateCreatorDraftStatus("DRAFT CHANGES DETECTED · SAVING…");
+ window.clearTimeout(creatorDraftSaveTimer);
+ creatorDraftSaveTimer=window.setTimeout(()=>saveCreatorDraft(),320);
+}
+function clearCreatorDraft(){
+ window.clearTimeout(creatorDraftSaveTimer);
+ try{localStorage.removeItem(CREATOR_DRAFT_STORAGE_KEY);}catch{}
+ updateCreatorDraftStatus("NO UNSAVED CREATOR DRAFT");
+}
+function focusCurrentQuestion(){
+ const heading=$("step-title");
+ if(heading)heading.focus({preventScroll:true});
+}
+function screen(n){const previous=document.querySelector(".screen:not(.hidden)")?.id;if(previous==="name-screen"||previous==="picker-screen")saveCreatorDraft(previous);if(n==="home"&&document.documentElement.classList.contains("tauri-app")&&typeof window.ueeDesktopShowDashboard==="function"){window.ueeDesktopShowDashboard();return;}["home-screen","name-screen","mode-screen","picker-screen","result-screen","simulator-screen"].forEach(id=>$(id).classList.add("hidden"));const active=$(`${n}-screen`);active.classList.remove("hidden","screen-enter");void active.offsetWidth;active.classList.add("screen-enter");if(n==="home")applyEssentiaMainTitle();if(n==="picker"){saveCreatorDraft("picker-screen");window.requestAnimationFrame(focusCurrentQuestion);}window.scrollTo({top:0,behavior:"smooth"});}
 function resetSephrusSecretState(){sephrusBrokenClickCount=0;sephrusEscapeRunning=false;}
 const ESSENTIA_TITLE_STORAGE_KEY="uee_essentia_title_unlocked_v1";
 function applyEssentiaMainTitle(){
@@ -2140,19 +2196,20 @@ async function finish(){
  $("summary-list").replaceChildren();
  const loading=document.createElement("p");loading.className="small-note";loading.textContent="THE ARCHIVE IS ASSEMBLING YOUR DOSSIER LOCALLY…";$("summary-list").append(loading);
  const status=$("copy-status");if(status)status.textContent="LOCAL GENERATION IN PROGRESS";
- ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
+ ["copy-button","download-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
  screen("result");
  const profile=formatCharacterDossier(characterName,creationMode,answers);
  const statusMessage="LOCAL DOSSIER GENERATED · NO AI SERVICE REQUIRED";
  latestDossierText=profile;
- saveCurrentOc(profile,false);
+ const archiveSaved=saveCurrentOc(profile,false);
+ if(archiveSaved)clearCreatorDraft();
  $("summary-list").replaceChildren();
  const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
- if(status)status.textContent=statusMessage;
- ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=false;});
+ if(status)status.textContent=archiveSaved?statusMessage:"DOSSIER GENERATED · ARCHIVE SAVE FAILED · DRAFT RETAINED";
+ ["copy-button","download-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=false;});
  dossierGenerationInProgress=false;
 }
-function advance(){pruneHiddenAnswers();index++;if(index>=visible().length)finish();else render();}
+function advance(){pruneHiddenAnswers();index++;if(index>=visible().length)finish();else{render();saveCreatorDraft("picker-screen");focusCurrentQuestion();}}
 function submit(){
  const q=visible()[index];
  if(q.freeText){
@@ -2216,12 +2273,12 @@ function randomizeAll(mode=creationMode){
  pruneHiddenAnswers();finish();
 }
 function summary(){return latestDossierText||formatCharacterDossier(characterName,creationMode,answers);}
-$("begin-button").onclick=()=>{latestDossierText="";resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
+$("begin-button").onclick=()=>{clearCreatorDraft();latestDossierText="";resetSephrusSecretState();editingOcId=null;answers={};characterName="";$("character-name").value="";$("name-validation").textContent="";screen("mode");};
 $("name-back").onclick=()=>screen("mode");
 $("name-continue").onclick=()=>{
  const entered=$("character-name").value.trim();
  if(!entered){$("name-validation").textContent="PLEASE ENTER A NAME TO BEGIN YOUR RECORD."; $("character-name").focus(); return;}
- resetSephrusSecretState();characterName=entered;index=0;render();screen("picker");
+ resetSephrusSecretState();characterName=entered;index=0;render();screen("picker");saveCreatorDraft("picker-screen");
 };
 $("character-name").addEventListener("keydown",event=>{if(event.key==="Enter")$("name-continue").click();});
 $("mode-back").onclick=()=>screen("home");
@@ -2238,8 +2295,8 @@ function syncRaceSelector(value){
  selector.value=known.includes(value)?value:"Other";
  if(custom){custom.hidden=selector.value!=="Other";custom.value=selector.value==="Other"&&value!=="Other"?value:"";}
 }
-$("character-race")?.addEventListener("change",()=>{const custom=$("custom-race");if(custom){custom.hidden=$("character-race").value!=="Other";if(!custom.hidden)custom.focus();}});
-function launchSelectedMode(){resetSephrusSecretState();answers={race:selectedRaceAnswer()};editingOcId=null;index=0;characterName="";$("character-name").value="";$("name-validation").textContent="";screen("name");$("character-name").focus();}
+$("character-race")?.addEventListener("change",()=>{const custom=$("custom-race");if(custom){custom.hidden=$("character-race").value!=="Other";if(!custom.hidden)custom.focus();}scheduleCreatorDraftSave();});
+function launchSelectedMode(){resetSephrusSecretState();answers={race:selectedRaceAnswer()};editingOcId=null;index=0;characterName="";$("character-name").value="";$("name-validation").textContent="";screen("name");$("character-name").focus();saveCreatorDraft("name-screen");}
 function beginSelectedMode(mode){
  creationMode=mode==="complex"?"complex":mode==="advanced"?"advanced":mode==="laziness"?"laziness":"simple";
  window.ueeSavePreference?.("lastCreationMode",creationMode);
@@ -2260,11 +2317,85 @@ $("randomize-confirm")?.addEventListener("click",()=>{$("randomize-confirm-dialo
 $("randomize-confirm-dialog")?.addEventListener("cancel",()=>{launchSelectedMode();});
 renderOcHistory();
 $("home-button").onclick=()=>screen("home");
-$("back-button").onclick=()=>{if(index>0){index--;render();}else{screen("mode");}};
+$("back-button").onclick=()=>{if(index>0){index--;render();saveCreatorDraft("picker-screen");focusCurrentQuestion();}else{screen("mode");}};
 $("next-button").onclick=submit;
 $("edit-button").onclick=()=>{index=0;render();screen("picker");};
-$("restart-button").onclick=()=>{latestDossierText="";answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
+$("restart-button").onclick=()=>{clearCreatorDraft();latestDossierText="";answers={};characterName="";creationMode="simple";editingOcId=null;index=0;$("character-name").value="";renderOcHistory();screen("home");};
 $("copy-button").onclick=async()=>{try{await navigator.clipboard.writeText(summary());$("copy-status").textContent="SUMMARY COPIED TO CLIPBOARD.";}catch{$("copy-status").textContent="CLIPBOARD UNAVAILABLE. PLEASE COPY MANUALLY.";}}
+$("download-button")?.addEventListener("click",()=>{
+ const content=summary();
+ const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ const safeName=(characterName||"character-dossier").replace(/[^a-z0-9._-]+/gi,"_").replace(/^_+|_+$/g,"")||"character-dossier";
+ link.href=url;link.download=safeName+".txt";document.body.append(link);link.click();link.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(url),1200);
+ $("copy-status").textContent="DOSSIER DOWNLOAD PREPARED · "+safeName+".txt";
+});
+(function setupCreatorDraftRecovery(){
+ const dialog=$("draft-recovery-dialog"),resume=$("draft-recovery-resume"),discard=$("draft-recovery-discard");
+ const description=$("draft-recovery-description"),preview=$("draft-recovery-preview");
+ if(!dialog||!resume||!discard)return;
+ let stored=null;
+ try{stored=JSON.parse(localStorage.getItem(CREATOR_DRAFT_STORAGE_KEY)||"null");}catch{}
+ const valid=stored&&stored.version===1&&["simple","advanced","complex","laziness"].includes(stored.mode)&&stored.answers&&typeof stored.answers==="object"&&!Array.isArray(stored.answers)&&stored.savedAt&&Number.isFinite(Date.parse(stored.savedAt))&&(Date.now()-Date.parse(stored.savedAt)<30*24*60*60*1000);
+ if(!valid){if(stored)clearCreatorDraft();return;}
+ const mode=String(stored.mode).toUpperCase();
+ const page=stored.page==="name"?"NAME ENTRY":"QUESTION "+Math.max(1,Number(stored.index||0)+1);
+ const savedWhen=new Date(stored.savedAt).toLocaleString();
+ if(description)description.textContent="A local creator draft was found on this device. Resume where you stopped, including answers and text that had not yet been submitted.";
+ if(preview)preview.textContent=(stored.name||"Unnamed character")+" · "+mode+" MODE · "+page+" · LAST SAVED "+savedWhen;
+ resume.addEventListener("click",()=>{
+  creationMode=stored.mode;
+  characterName=String(stored.name||"");
+  answers=JSON.parse(JSON.stringify(stored.answers||{}));
+  editingOcId=stored.editingOcId||null;
+  latestDossierText="";
+  dossierGenerationInProgress=false;
+  index=Math.max(0,Number(stored.index)||0);
+  syncRaceSelector(profileAnswerText(answers.race?.value||"Human")||"Human");
+  $("character-name").value=characterName;
+  $("name-validation").textContent="";
+  pruneHiddenAnswers();
+  const target=stored.page==="name"?"name":"picker";
+  if(target==="picker"){
+   index=Math.min(index,Math.max(0,visible().length-1));
+   render();screen("picker");
+  }else{
+   screen("name");$("character-name").focus();
+  }
+  const pending=stored.pendingInputs&&typeof stored.pendingInputs==="object"?stored.pendingInputs:{};
+  Object.entries(pending).forEach(([id,value])=>{
+   const field=$(id);if(!field)return;
+   if(field.type==="checkbox"&&value&&typeof value==="object"&&"checked" in value)field.checked=Boolean(value.checked);
+   else if(value&&typeof value==="object"&&"value" in value&&"value" in field)field.value=String(value.value);
+  });
+  dialog.close();
+  saveCreatorDraft(target==="name"?"name-screen":"picker-screen");
+ });
+ discard.addEventListener("click",()=>{clearCreatorDraft();dialog.close();});
+ dialog.addEventListener("cancel",event=>event.preventDefault());
+ if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+})();
+(function setupCreatorShortcuts(){
+ const picker=$("picker-screen");
+ if(!picker)return;
+ document.addEventListener("keydown",event=>{
+  if(picker.classList.contains("hidden")||event.defaultPrevented)return;
+  const otherDialog=[...document.querySelectorAll("dialog[open]")].some(dialog=>dialog.id!=="draft-recovery-dialog");
+  if(otherDialog)return;
+  if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
+   event.preventDefault();$("next-button")?.click();
+  }else if(event.altKey&&event.key==="ArrowLeft"){
+   event.preventDefault();$("back-button")?.click();
+  }
+ });
+})();
+(function setupCreatorDraftInputTracking(){
+ const selector="#character-name,#custom-race,.picker-main input,.picker-main textarea,.picker-main select";
+ document.addEventListener("input",event=>{if(event.target instanceof Element&&event.target.matches(selector))scheduleCreatorDraftSave();});
+ document.addEventListener("change",event=>{if(event.target instanceof Element&&event.target.matches(selector))scheduleCreatorDraftSave();});
+ window.addEventListener("pagehide",()=>saveCreatorDraft());
+})();
 
 // MIRROR ARENA: a lightweight fictional OC matchup simulator.
 let simMode="1v1",simMatch=null,simAutoRunning=false,simHitTimer=null;
