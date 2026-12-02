@@ -1360,10 +1360,6 @@ function setAnswer(q,choice,value,custom=""){
 }
 const CREATOR_DRAFT_STORAGE_KEY="uee_creator_draft_v1";
 let creatorDraftSaveTimer=0;
-function creatorDraftPage(){
- const active=document.querySelector(".screen:not(.hidden)")?.id;
- return active==="name-screen"?"name":"picker";
-}
 function creatorDraftPendingInputs(){
  const fields=[...document.querySelectorAll("#character-name,#custom-race,.picker-main input,.picker-main textarea,.picker-main select")];
  const pending={};
@@ -2200,16 +2196,17 @@ async function finish(){
  $("summary-list").replaceChildren();
  const loading=document.createElement("p");loading.className="small-note";loading.textContent="THE ARCHIVE IS ASSEMBLING YOUR DOSSIER LOCALLY…";$("summary-list").append(loading);
  const status=$("copy-status");if(status)status.textContent="LOCAL GENERATION IN PROGRESS";
- ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
+ ["copy-button","download-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=true;});
  screen("result");
  const profile=formatCharacterDossier(characterName,creationMode,answers);
  const statusMessage="LOCAL DOSSIER GENERATED · NO AI SERVICE REQUIRED";
  latestDossierText=profile;
- if(saveCurrentOc(profile,false)){clearCreatorDraft();}else if(status){status.textContent="DOSSIER GENERATED · ARCHIVE SAVE FAILED · DRAFT RETAINED";}
+ const archiveSaved=saveCurrentOc(profile,false);
+ if(archiveSaved)clearCreatorDraft();
  $("summary-list").replaceChildren();
  const dossier=document.createElement("pre");dossier.className="profile-summary";dossier.textContent=profile;$("summary-list").append(dossier);
- if(status)status.textContent=statusMessage;
- ["copy-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=false;});
+ if(status)status.textContent=archiveSaved?statusMessage:"DOSSIER GENERATED · ARCHIVE SAVE FAILED · DRAFT RETAINED";
+ ["copy-button","download-button","edit-button","restart-button"].forEach(id=>{const button=$(id);if(button)button.disabled=false;});
  dossierGenerationInProgress=false;
 }
 function advance(){pruneHiddenAnswers();index++;if(index>=visible().length)finish();else{render();saveCreatorDraft("picker-screen");focusCurrentQuestion();}}
